@@ -131,16 +131,29 @@
     flex:1;
   }
 
-  .stop-controls input[type="color"]{
+  /* HIDDEN native color input kept for fallback but not used in UI directly */
+  .hidden-color { display:none; }
+
+  .color-swatch{
     width:44px;height:40px;border-radius:8px;border:none;padding:0;background:transparent;cursor:pointer;
+    box-shadow: inset 0 -6px 14px rgba(0,0,0,0.3);
   }
 
-  .stop-controls input[type="range"]{
-    -webkit-appearance:none;background:transparent;width:100%;
+  .color-popover{
+    position:absolute;
+    z-index:9999;
+    background: linear-gradient(180deg, rgba(25,25,35,0.98), rgba(18,18,26,0.98));
+    border:1px solid rgba(255,255,255,0.04);
+    padding:12px;border-radius:10px;box-shadow:0 18px 50px rgba(0,0,0,0.6);
+    width:260px;
+    color:var(--muted);
+    font-size:13px;
   }
-  input[type="range"]::-webkit-slider-thumb{
-    -webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:white;box-shadow:0 2px 6px rgba(0,0,0,0.5);
-  }
+  .color-popover .row { margin-bottom:8px; }
+  .color-popover input[type="range"]{ width:100%; -webkit-appearance:none; background:transparent; }
+  .color-popover input[type="text"]{ width:100%; padding:6px; border-radius:6px; border:none; background:rgba(255,255,255,0.03); color:white; font-weight:700; text-align:center; }
+  .color-popover .pop-actions{ display:flex; gap:8px; justify-content:space-between; align-items:center; margin-top:8px; }
+  .color-popover .close-btn{ padding:6px 8px; border-radius:8px; border:none; cursor:pointer; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); color:var(--muted); }
 
   .tiny {
     font-size:12px;color:var(--muted);
@@ -303,6 +316,7 @@
   - Multi-stop gradient editor
   - Exports per-character tags like: [c/FF00AA:A][c/00FF11:B]...
   - Author: ChatGPT (generated for Vortex)
+  - Custom persistent color popover added so color editing won't disappear while you tweak.
 */
 
 const barEl = document.getElementById('bar');
@@ -324,11 +338,12 @@ const hexCountEl = document.getElementById('hex-count');
 
 // Stop structure: {id, color:'#RRGGBB', pos:0..1}
 let stops = [];
+let openPopoverRef = null; // tracks currently open popover DOM + close handler
 
 // Utility functions
 function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
 function hexToRgb(hex){
-  hex = hex.replace('#','');
+  hex = (hex||'').replace('#','');
   if(hex.length===3) hex = hex.split('').map(ch=>ch+ch).join('');
   const r = parseInt(hex.slice(0,2),16);
   const g = parseInt(hex.slice(2,4),16);
@@ -396,11 +411,22 @@ function renderUI(){
   stops.forEach((s, idx) => {
     const row = document.createElement('div');
     row.className = 'stop-row';
-    // color picker
-    const colorInput = document.createElement('input');
-    colorInput.type = 'color';
-    colorInput.value = s.color;
-    colorInput.addEventListener('input', (e)=>{
+    // color SWATCH (opens persistent popover)
+    const swatch = document.createElement('button');
+    swatch.className = 'color-swatch';
+    swatch.style.background = s.color;
+    swatch.title = 'Click to edit color';
+    swatch.addEventListener('click', (ev)=>{
+      ev.stopPropagation();
+      openColorPopover(s, swatch);
+    });
+
+    // hidden native color fallback (not shown)
+    const nativeColor = document.createElement('input');
+    nativeColor.type = 'color';
+    nativeColor.className = 'hidden-color';
+    nativeColor.value = s.color;
+    nativeColor.addEventListener('input', (e)=>{
       s.color = e.target.value;
       updateAll();
     });
@@ -424,6 +450,8 @@ function renderUI(){
     rm.className = 'btn';
     rm.textContent = 'Remove';
     rm.addEventListener('click', ()=>{
+      // if popover open for this stop, close it
+      if(openPopoverRef && openPopoverRef.stopId === s.id) closeOpenPopover();
       stops = stops.filter(x=>x.id!==s.id);
       updateAll();
     });
@@ -449,8 +477,9 @@ function renderUI(){
     const leftControls = document.createElement('div');
     leftControls.className = 'stop-controls';
     leftControls.style.flex = '1';
-    leftControls.appendChild(colorInput);
+    leftControls.appendChild(swatch);
     leftControls.appendChild(slider);
+    leftControls.appendChild(nativeColor);
 
     const actions = document.createElement('div');
     actions.className = 'stop-actions';
@@ -685,6 +714,133 @@ textInput.addEventListener('keydown', (e)=>{
     copyText(outputEl.value);
   }
 });
+
+// -----------------------
+// Color popover logic
+// -----------------------
+function closeOpenPopover(){
+  if(!openPopoverRef) return;
+  if(openPopoverRef.cleanup) openPopoverRef.cleanup();
+  if(openPopoverRef.el && openPopoverRef.el.parentNode) openPopoverRef.el.parentNode.removeChild(openPopoverRef.el);
+  openPopoverRef = null;
+}
+
+function openColorPopover(stopObj, anchorEl){
+  // If another popover is open, close it first
+  if(openPopoverRef && openPopoverRef.stopId === stopObj.id) {
+    // already open for this stop -> keep it
+    return;
+  }
+  closeOpenPopover();
+
+  // Build popover DOM
+  const pop = document.createElement('div');
+  pop.className = 'color-popover';
+  pop.innerHTML = `
+    <div style="font-weight:700;margin-bottom:6px">Edit color</div>
+    <div class="row">
+      <input type="color" id="pop-color-native" value="${stopObj.color}" style="width:100%;height:36px;border-radius:8px;border:none;cursor:pointer" />
+    </div>
+    <div class="row"><label style="width:28px">R</label><input type="range" id="pop-r" min="0" max="255" value="0" /></div>
+    <div class="row"><label style="width:28px">G</label><input type="range" id="pop-g" min="0" max="255" value="0" /></div>
+    <div class="row"><label style="width:28px">B</label><input type="range" id="pop-b" min="0" max="255" value="0" /></div>
+    <div class="row"><input type="text" id="pop-hex" maxlength="7" /></div>
+    <div class="pop-actions">
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn" id="pop-random">Random</button>
+        <button class="btn" id="pop-reset">Reset</button>
+      </div>
+      <div>
+        <button class="close-btn" id="pop-close">Close</button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(pop);
+
+  // position popover under anchorEl
+  const rect = anchorEl.getBoundingClientRect();
+  const px = Math.min(window.innerWidth - 280, rect.left); // keep onscreen
+  const py = rect.bottom + 8;
+  pop.style.left = `${px}px`;
+  pop.style.top = `${py}px`;
+
+  // populate controls with current color
+  const native = pop.querySelector('#pop-color-native');
+  const rRange = pop.querySelector('#pop-r');
+  const gRange = pop.querySelector('#pop-g');
+  const bRange = pop.querySelector('#pop-b');
+  const hexIn = pop.querySelector('#pop-hex');
+  const randBtn = pop.querySelector('#pop-random');
+  const resetBtn = pop.querySelector('#pop-reset');
+  const closeBtn = pop.querySelector('#pop-close');
+
+  function setFromHex(hex){
+    stopObj.color = (hex[0]==='#' ? hex : '#'+hex);
+    const rgb = hexToRgb(stopObj.color);
+    rRange.value = rgb.r; gRange.value = rgb.g; bRange.value = rgb.b;
+    hexIn.value = stopObj.color.toUpperCase();
+    native.value = stopObj.color;
+    updateAll();
+  }
+  function setFromRgb(r,g,b){
+    const h = '#'+rgbToHex({r:parseInt(r),g:parseInt(g),b:parseInt(b)});
+    setFromHex(h);
+  }
+
+  // initialize
+  const curRgb = hexToRgb(stopObj.color);
+  rRange.value = curRgb.r; gRange.value = curRgb.g; bRange.value = curRgb.b;
+  hexIn.value = stopObj.color.toUpperCase();
+  native.value = stopObj.color;
+
+  // handlers
+  native.addEventListener('input', (e)=> setFromHex(e.target.value));
+  rRange.addEventListener('input', ()=> setFromRgb(rRange.value, gRange.value, bRange.value));
+  gRange.addEventListener('input', ()=> setFromRgb(rRange.value, gRange.value, bRange.value));
+  bRange.addEventListener('input', ()=> setFromRgb(rRange.value, gRange.value, bRange.value));
+  hexIn.addEventListener('change', (e)=>{
+    let v = e.target.value.trim();
+    if(!v.startsWith('#')) v = '#'+v;
+    if(/^#([A-Fa-f0-9]{6})$/.test(v)){
+      setFromHex(v);
+    } else {
+      // invalid, reset to current
+      e.target.value = stopObj.color.toUpperCase();
+    }
+  });
+
+  randBtn.addEventListener('click', ()=>{
+    const h = '#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0');
+    setFromHex(h);
+  });
+  resetBtn.addEventListener('click', ()=>{
+    setFromHex('#FFFFFF');
+  });
+
+  closeBtn.addEventListener('click', (e)=> {
+    e.stopPropagation();
+    closeOpenPopover();
+  });
+
+  // close when clicking outside popover
+  function onDocPointerDown(ev){
+    if(!pop.contains(ev.target) && ev.target !== anchorEl){
+      closeOpenPopover();
+    }
+  }
+  document.addEventListener('pointerdown', onDocPointerDown);
+
+  // store ref so we can clean up when closing or when deleting stop
+  openPopoverRef = {
+    stopId: stopObj.id,
+    el: pop,
+    cleanup: () => document.removeEventListener('pointerdown', onDocPointerDown)
+  };
+}
+
+// If user navigates or re-renders and a popover existed, we keep it unless explicitly closed.
+// (renderUI replaces rows but popover is appended to body so it remains active)
 
 // Initial render
 updateAll();
