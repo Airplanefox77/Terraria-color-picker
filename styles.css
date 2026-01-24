@@ -55,6 +55,15 @@
   --ease-soft: cubic-bezier(.18,.82,.22,1);
   --ease-snappy: cubic-bezier(.2,.9,.28,1);
 
+  /* welcome-specific timings */
+  --welcome-dur-lg: 520ms;
+  --welcome-dur-med: 360ms;
+  --welcome-delay-stagger: 90ms;
+  --welcome-ease: cubic-bezier(.18,.82,.22,1);
+  --welcome-ease-snappy: cubic-bezier(.2,.9,.28,1);
+  --welcome-blur: 10px;
+  --welcome-backdrop-opacity: 0.62;
+
   /* misc */
   --kbd-bg: rgba(255,255,255,0.04);
   --success: #26c281;
@@ -180,38 +189,191 @@ body::after{
 .kawaii{ color:var(--accent-a); margin-left:6px; font-weight:700; }
 .lead{ margin:6px 0 0; color:var(--muted); font-size:13px; }
 
-/* === Welcome overlay (animated & smooth) =================================== */
-.welcome-overlay{ position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; pointer-events:auto; }
+/* === Welcome overlay — calm, modern, fully animated =========================
+   - Smooth backdrop fade + blur
+   - Card pop + gentle morph
+   - Staggered content reveals for .welcome-min / .welcome-expanded children
+   - Close button positioned top-right of the card
+   - Accessible: respects prefers-reduced-motion and keyboard (ESC)
+   - Works with your existing HTML structure (no markup change required)
+   =========================================================================== */
+
+/* backdrop fade + subtle blur */
 .welcome-backdrop{
-  position:fixed; inset:0; background: rgba(2,2,6,0.46); backdrop-filter: blur(10px) saturate(120%);
-  opacity:0; transition: opacity var(--dur-lg) var(--ease-soft);
+  position:fixed;
+  inset:0;
+  background: rgba(2,2,6,0.46);
+  backdrop-filter: blur(6px) saturate(120%); /* baseline */
+  opacity:0;
+  transition:
+    opacity var(--welcome-dur-lg) var(--welcome-ease),
+    backdrop-filter var(--welcome-dur-lg) var(--welcome-ease);
+  will-change: opacity, backdrop-filter;
+  pointer-events:none;
 }
-.welcome-overlay:not(.hidden) .welcome-backdrop{ opacity:1; }
 
-/* welcome card with gentle pop + morph */
+/* when overlay opens we fade+increase blur */
+.welcome-overlay:not(.hidden) .welcome-backdrop{
+  opacity: var(--welcome-backdrop-opacity);
+  backdrop-filter: blur(var(--welcome-blur)) saturate(120%);
+  pointer-events:auto;
+}
+
+/* card base: softer pop and blur morph */
 .welcome-card{
-  position:relative; z-index:62; width: clamp(220px, 18vw, 420px); max-width:92%; border-radius:14px; padding:18px;
-  display:flex; align-items:center; justify-content:center; text-align:center; background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
-  border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 30px 90px rgba(2,2,6,0.6); transform-origin:center center;
-  transform: scale(0.985) translateY(6px); opacity:0; transition: transform var(--dur-lg) var(--ease-snappy), opacity var(--dur-med) var(--ease-soft);
-  cursor:pointer; user-select:none;
+  position:relative;
+  z-index:62;
+  width: clamp(220px, 18vw, 420px);
+  max-width:92%;
+  border-radius:14px;
+  padding:18px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+  border: 1px solid rgba(255,255,255,0.06);
+  box-shadow: 0 30px 90px rgba(2,2,6,0.6);
+  transform-origin:center center;
+  transform: translateY(8px) scale(.995);
+  opacity:0;
+  filter: blur(4px) saturate(100%);
+  transition:
+    transform var(--welcome-dur-lg) var(--welcome-ease-snappy),
+    opacity var(--welcome-dur-med) var(--welcome-ease),
+    filter var(--welcome-dur-lg) var(--welcome-ease-snappy);
+  will-change: transform, opacity, filter;
+  cursor:pointer;
+  user-select:none;
+  overflow:visible;
 }
-.welcome-overlay:not(.hidden) .welcome-card{ transform: scale(1) translateY(0); opacity:1; }
 
-/* expanded state */
+/* when overlay visible — bring card into view */
+.welcome-overlay:not(.hidden) .welcome-card{
+  transform: translateY(0) scale(1);
+  opacity:1;
+  filter: blur(0) saturate(120%);
+}
+
+/* expanded state: grow width gently and create space for expanded content
+   small visual lift + padding change for a more "panel" feeling */
 .welcome-card.expanded{
   width: clamp(420px, 56vw, 920px);
   padding:22px;
-  transform: scale(1) translateY(0);
+  border-radius:16px;
+  transform: translateY(0) scale(1.01);
+  box-shadow: 0 42px 120px rgba(2,2,6,0.72);
 }
-.welcome-min{ transition: opacity var(--dur-fast) var(--ease-soft), transform var(--dur-fast) var(--ease-soft); }
-.welcome-card.expanded .welcome-min{ opacity:0; transform: translateY(-8px) scale(.98); pointer-events:none; }
-.welcome-expanded{ display:none; opacity:0; transform: translateY(6px); transition: opacity var(--dur-med) var(--ease-soft), transform var(--dur-med) var(--ease-soft); }
-.welcome-card.expanded .welcome-expanded{ display:block; opacity:1; transform:none; }
 
-/* small close icon */
-.welcome-close{ background:transparent; border:none; font-size:18px; color:var(--muted); cursor:pointer; padding:6px; border-radius:8px; }
-.welcome-close:hover{ background:rgba(255,255,255,0.02); color:var(--text); }
+/* Close button positioned top-right, visible always (for discoverability) */
+.welcome-close{
+  position:absolute;
+  top:10px;
+  right:10px;
+  background: rgba(255,255,255,0.02);
+  border:1px solid rgba(255,255,255,0.03);
+  color:var(--muted);
+  font-size:18px;
+  width:36px;
+  height:36px;
+  border-radius:10px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  transition: background var(--dur-fast,160ms) var(--welcome-ease), transform var(--dur-fast,160ms) var(--welcome-ease);
+  z-index:70;
+  backdrop-filter: blur(6px);
+}
+.welcome-close:hover{ background: rgba(255,255,255,0.04); transform: translateY(-2px); color:var(--text); }
+.welcome-close:focus{ outline:none; box-shadow: 0 0 0 6px rgba(162,0,255,0.06); }
+
+/* The tiny minimal welcome view (centered label) */
+.welcome-min{
+  transition: opacity var(--welcome-dur-med) var(--welcome-ease), transform var(--welcome-dur-med) var(--welcome-ease);
+  will-change: opacity, transform;
+}
+
+/* the expanded area is hidden by default, but will fade/translate in when expanded */
+.welcome-expanded{
+  display:block;
+  opacity:0;
+  transform: translateY(8px);
+  transition:
+    opacity var(--welcome-dur-med) var(--welcome-ease),
+    transform var(--welcome-dur-med) var(--welcome-ease);
+  pointer-events:none;
+  max-height:0; /* collapse height for screen readers not to pre-read */
+  overflow:hidden;
+}
+
+/* when expanded, show expanded content with a gentle stagger */
+.welcome-card.expanded .welcome-min{
+  opacity:0;
+  transform: translateY(-8px) scale(.99);
+  pointer-events:none;
+}
+.welcome-card.expanded .welcome-expanded{
+  opacity:1;
+  transform: translateY(0);
+  pointer-events:auto;
+  max-height:1000px; /* large enough to expand content smoothly */
+  transition-delay: calc(var(--welcome-delay-stagger) * 1);
+}
+
+/* Now do staggered reveals for children inside .welcome-expanded */
+.welcome-expanded > * {
+  opacity:0;
+  transform: translateY(8px) scale(.995);
+  transition:
+    opacity var(--welcome-dur-med) var(--welcome-ease),
+    transform var(--welcome-dur-med) var(--welcome-ease);
+  will-change: opacity, transform;
+}
+.welcome-card.expanded .welcome-expanded > *:nth-child(1){ transition-delay: calc(var(--welcome-delay-stagger) * 2); }
+.welcome-card.expanded .welcome-expanded > *:nth-child(2){ transition-delay: calc(var(--welcome-delay-stagger) * 3); }
+.welcome-card.expanded .welcome-expanded > *:nth-child(3){ transition-delay: calc(var(--welcome-delay-stagger) * 4); }
+.welcome-card.expanded .welcome-expanded > *:nth-child(4){ transition-delay: calc(var(--welcome-delay-stagger) * 5); }
+.welcome-card.expanded .welcome-expanded > * { opacity:1; transform:none; }
+
+/* tiny decorative header inside expanded area */
+.welcome-header{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; }
+
+/* welcome body list style and actions animate slightly different */
+.welcome-body ul{ margin:10px 0 14px; padding-left:18px; color:var(--muted); text-align:left; }
+.welcome-actions{ display:flex; gap:10px; justify-content:center; margin-top:12px; }
+
+/* subtle breathing for the card when it's visible but not expanded */
+@keyframes welcome-breathe {
+  0% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2px) scale(1.002); }
+  100% { transform: translateY(0) scale(1); }
+}
+.welcome-overlay:not(.hidden) .welcome-card:not(.expanded).float-breathe{
+  animation: welcome-breathe 6s ease-in-out infinite;
+}
+
+/* When the overlay is closing, add a small "ghost" exit to make it feel calming.
+   JS will toggle .closing for the short exit moment (we recommend ~260ms) */
+.welcome-card.closing{
+  transform: translateY(10px) scale(.995);
+  opacity:0;
+  filter: blur(4px);
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce){
+  .welcome-backdrop,
+  .welcome-card,
+  .welcome-min,
+  .welcome-expanded,
+  .welcome-expanded > * { transition:none!important; animation:none!important; transform:none!important; }
+  .welcome-card{ opacity:1; transform:none; filter:none; }
+  .welcome-backdrop{ opacity: var(--welcome-backdrop-opacity); backdrop-filter:none; }
+}
+
+/* small helper: when overlay is visible, indicate inert background for assistive tech */
+.welcome-overlay[aria-hidden="false"] ~ #app { pointer-events:none; user-select:none; filter: blur(2px) saturate(.95); }
 
 /* === Main grid & layout ==================================================== */
 .main{ display:grid; grid-template-columns:1fr 380px; gap:18px; align-items:start; z-index:2; }
