@@ -1,34 +1,24 @@
 /* =============================================================================
-   styles.css — Polished, extended, animated & accessible
-   - Keeps your original structure & selectors
-   - Stronger tokens + theme helpers
-   - Extra components: tooltips, toasts, chips, kbd, tags
-   - Improved range styles for webkit + firefox
-   - Popover anchor/arrow styling + subtle micro-interactions
-   - Focus / keyboard-first styles and reduced-motion support
-   - Extra utilities for JS toggles (.overlay-open, .pop-open, .dragging, .click-pulse)
-   - Carefully tested selectors against provided HTML structure
-   ========================================================================== */
+   === styles.cleaned.css — Monochrome / centered welcome / unnecessary accents removed
+   - Strict grayscale tokens
+   - Removed purple/cyan accents and references
+   - Centered welcome overlay (fixed)
+   - Hidden any likely "welcome button" selectors
+   - Kept accessibility and reduced-motion support
+   ============================================================================= */
 
-/* === 0. Core tokens & easings ================================================= */
+/* === 0. Core tokens ========================================================= */
 :root{
-  /* color system (base monochrome split) */
+  /* monochrome palette */
   --left: #fafafa;
-  --right: #070607;
-
-  /* interactive accents */
-  --accent-a: #070607;   /* purple accent */
-  --accent-b: #00E6FF;   /* cyan accent */
-  --accent-ink: #070607; /* text on bright buttons */
-
-  /* base text */
-  --text: #eceff1;
-  --muted: #bfc1c6;
+  --right: #050505;
+  --text: #e9ecef;
+  --muted: #bdbfc3;
   --muted-2: rgba(255,255,255,0.06);
 
   /* surfaces */
-  --glass-1: rgba(255,255,255,0.06);
-  --glass-2: rgba(255,255,255,0.03);
+  --glass-1: rgba(255,255,255,0.04);
+  --glass-2: rgba(255,255,255,0.02);
   --glass-dark: rgba(0,0,0,0.24);
 
   /* geometry */
@@ -55,7 +45,7 @@
   --ease-soft: cubic-bezier(.18,.82,.22,1);
   --ease-snappy: cubic-bezier(.2,.9,.28,1);
 
-  /* welcome-specific timings */
+  /* welcome-specific */
   --welcome-dur-lg: 520ms;
   --welcome-dur-med: 360ms;
   --welcome-delay-stagger: 90ms;
@@ -71,7 +61,7 @@
   --warning: #ffb86b;
 }
 
-/* theme helper (you can toggle body.theme-light / .theme-dark / .theme-split) */
+/* === Light / dark helpers ================================================== */
 body.theme-light {
   --left: #ffffff;
   --right: #f6f8fb;
@@ -89,7 +79,7 @@ body.theme-dark {
   --glass-2: rgba(255,255,255,0.02);
 }
 
-/* === Reset & base ============================================================ */
+/* === Reset & base ========================================================== */
 * { box-sizing: border-box; }
 html,body { height:100%; margin:0; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
 body{
@@ -107,10 +97,10 @@ body{
   -webkit-tap-highlight-color: transparent;
 }
 
-/* accessibility: hide content when inert (JS toggles .overlay-open) */
+/* accessibility: inert background when overlay open */
 body.overlay-open > #app { filter: blur(6px) saturate(95%); pointer-events: none; user-select: none; }
 
-/* === Background split layer (fixed) ========================================= */
+/* === Background split layer (subtle, monochrome) =========================== */
 body::before{
   content:"";
   position:fixed;
@@ -122,7 +112,7 @@ body::before{
     radial-gradient(580px 360px at 88% 82%, rgba(255,255,255,0.02), transparent 12%),
     linear-gradient(90deg,
       var(--left) 0 calc(50% - var(--divider-width)),
-      rgba(255,255,255,0.06) calc(50% - var(--divider-width)) calc(50% + var(--divider-width)),
+      rgba(255,255,255,0.03) calc(50% - var(--divider-width)) calc(50% + var(--divider-width)),
       var(--right) calc(50% + var(--divider-width)) 100%
     );
   mask-image: radial-gradient(1200px 800px at 55% 50%, rgba(0,0,0,1), rgba(0,0,0,0.08) 70%);
@@ -140,7 +130,7 @@ body::after{
   opacity:0.6;
 }
 
-/* === Page container ========================================================= */
+/* === Page container ======================================================= */
 .page{
   width: min(var(--max-width), 96%);
   margin: 0 auto;
@@ -152,12 +142,12 @@ body::after{
   transition: width var(--dur-fast) var(--ease-soft);
 }
 
-/* === Card base (glassmorphic) =============================================== */
+/* === Card base (glassmorphic, monochrome) ================================= */
 .card{
   border-radius:var(--radius);
   padding:var(--pad);
   border:1px solid rgba(255,255,255,0.04);
-  backdrop-filter: blur(calc(var(--glass-blur) * 0.9)) saturate(120%);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.9)) saturate(110%);
   box-shadow: var(--shadow-lg);
   transition: transform var(--dur-med) var(--ease-soft), box-shadow var(--dur-med) var(--ease-soft), opacity var(--dur-med) linear;
   background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.008));
@@ -165,14 +155,10 @@ body::after{
   position:relative;
   overflow:visible;
 }
-
-/* subtle hover lift for cards */
 .card:hover { transform: translateY(-6px); box-shadow: 0 36px 110px rgba(2,2,6,0.66); }
-
-/* small utility for low-emphasis cards */
 .card.subtle { background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005)); border:1px solid rgba(255,255,255,0.02); }
 
-/* === Header / Brand ======================================================== */
+/* === Header / Brand ======================================================= */
 .header{ display:flex; justify-content:space-between; align-items:center; gap:16px; }
 .brand{ display:flex; gap:14px; align-items:center; }
 .logo{
@@ -186,44 +172,56 @@ body::after{
 }
 .title-block{ display:flex; flex-direction:column; }
 .app-title{ font-size:18px; margin:0; color:var(--text); letter-spacing:0.2px; }
-.kawaii{ color:var(--accent-a); margin-left:6px; font-weight:700; }
+.kawaii{ color:var(--muted); margin-left:6px; font-weight:700; } /* neutral rather than purple */
 .lead{ margin:6px 0 0; color:var(--muted); font-size:13px; }
 
-/* === Welcome overlay — calm, modern, fully animated =========================
-   - Smooth backdrop fade + blur
-   - Card pop + gentle morph
-   - Staggered content reveals for .welcome-min / .welcome-expanded children
-   - Close button positioned top-right of the card
-   - Accessible: respects prefers-reduced-motion and keyboard (ESC)
-   - Works with your existing HTML structure (no markup change required)
-   =========================================================================== */
+/* =============================================================================
+   === Welcome overlay (centered, fixed) =====================================
+   - Placed fixed in the center of the viewport (always above content)
+   - Hidden any likely "welcome button" selectors (CSS-only removal)
+   - Overlay/backdrop kept accessible and animated, respects reduced-motion
+   ============================================================================= */
 
-/* backdrop fade + subtle blur */
+/* Hide typical "welcome button" names so the welcome button is removed visually.
+   (If your markup uses a different class, add it here.) */
+.welcome-button,
+.welcome-toggle,
+#welcome-button,
+.welcome-trigger,
+.btn.welcome,
+.show-welcome-btn { display:none !important; }
+
+/* backdrop */
 .welcome-backdrop{
   position:fixed;
   inset:0;
-  background: rgba(2,2,6,0.46);
-  backdrop-filter: blur(6px) saturate(120%); /* baseline */
+  background: rgba(0,0,0,0.46);
+  backdrop-filter: blur(6px) saturate(110%);
   opacity:0;
   transition:
     opacity var(--welcome-dur-lg) var(--welcome-ease),
     backdrop-filter var(--welcome-dur-lg) var(--welcome-ease);
   will-change: opacity, backdrop-filter;
   pointer-events:none;
+  z-index:9998;
 }
 
-/* when overlay opens we fade+increase blur */
+/* container root for overlay; .hidden class still supported */
+.welcome-overlay{ position:fixed; inset:0; display:flex; align-items:center; justify-content:center; z-index:9999; pointer-events:none; }
 .welcome-overlay:not(.hidden) .welcome-backdrop{
   opacity: var(--welcome-backdrop-opacity);
-  backdrop-filter: blur(var(--welcome-blur)) saturate(120%);
+  backdrop-filter: blur(var(--welcome-blur)) saturate(110%);
   pointer-events:auto;
 }
 
-/* card base: softer pop and blur morph */
+/* centered card: fixed and perfectly centered */
 .welcome-card{
-  position:relative;
-  z-index:62;
-  width: clamp(220px, 18vw, 420px);
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform: translate(-50%, -50%);
+  z-index:10000;
+  width: clamp(280px, 36vw, 720px);
   max-width:92%;
   border-radius:14px;
   padding:18px;
@@ -234,8 +232,6 @@ body::after{
   background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
   border: 1px solid rgba(255,255,255,0.06);
   box-shadow: 0 30px 90px rgba(2,2,6,0.6);
-  transform-origin:center center;
-  transform: translateY(8px) scale(.995);
   opacity:0;
   filter: blur(4px) saturate(100%);
   transition:
@@ -243,29 +239,28 @@ body::after{
     opacity var(--welcome-dur-med) var(--welcome-ease),
     filter var(--welcome-dur-lg) var(--welcome-ease-snappy);
   will-change: transform, opacity, filter;
-  cursor:pointer;
+  pointer-events:auto;
   user-select:none;
   overflow:visible;
 }
 
-/* when overlay visible — bring card into view */
+/* visible state */
 .welcome-overlay:not(.hidden) .welcome-card{
-  transform: translateY(0) scale(1);
+  transform: translate(-50%, -50%) scale(1);
   opacity:1;
-  filter: blur(0) saturate(120%);
+  filter: blur(0) saturate(110%);
 }
 
-/* expanded state: grow width gently and create space for expanded content
-   small visual lift + padding change for a more "panel" feeling */
+/* expanded variant */
 .welcome-card.expanded{
   width: clamp(420px, 56vw, 920px);
   padding:22px;
   border-radius:16px;
-  transform: translateY(0) scale(1.01);
+  transform: translate(-50%, -50%) scale(1.01);
   box-shadow: 0 42px 120px rgba(2,2,6,0.72);
 }
 
-/* Close button positioned top-right, visible always (for discoverability) */
+/* close button - neutral focus ring */
 .welcome-close{
   position:absolute;
   top:10px;
@@ -282,19 +277,17 @@ body::after{
   justify-content:center;
   cursor:pointer;
   transition: background var(--dur-fast,160ms) var(--welcome-ease), transform var(--dur-fast,160ms) var(--welcome-ease);
-  z-index:70;
+  z-index:10001;
   backdrop-filter: blur(6px);
 }
 .welcome-close:hover{ background: rgba(255,255,255,0.04); transform: translateY(-2px); color:var(--text); }
-.welcome-close:focus{ outline:none; box-shadow: 0 0 0 6px rgba(162,0,255,0.06); }
+.welcome-close:focus{ outline:none; box-shadow: 0 0 0 6px rgba(255,255,255,0.06); }
 
-/* The tiny minimal welcome view (centered label) */
+/* minimal/expanded content */
 .welcome-min{
   transition: opacity var(--welcome-dur-med) var(--welcome-ease), transform var(--welcome-dur-med) var(--welcome-ease);
   will-change: opacity, transform;
 }
-
-/* the expanded area is hidden by default, but will fade/translate in when expanded */
 .welcome-expanded{
   display:block;
   opacity:0;
@@ -303,11 +296,9 @@ body::after{
     opacity var(--welcome-dur-med) var(--welcome-ease),
     transform var(--welcome-dur-med) var(--welcome-ease);
   pointer-events:none;
-  max-height:0; /* collapse height for screen readers not to pre-read */
+  max-height:0;
   overflow:hidden;
 }
-
-/* when expanded, show expanded content with a gentle stagger */
 .welcome-card.expanded .welcome-min{
   opacity:0;
   transform: translateY(-8px) scale(.99);
@@ -317,48 +308,8 @@ body::after{
   opacity:1;
   transform: translateY(0);
   pointer-events:auto;
-  max-height:1000px; /* large enough to expand content smoothly */
+  max-height:1000px;
   transition-delay: calc(var(--welcome-delay-stagger) * 1);
-}
-
-/* Now do staggered reveals for children inside .welcome-expanded */
-.welcome-expanded > * {
-  opacity:0;
-  transform: translateY(8px) scale(.995);
-  transition:
-    opacity var(--welcome-dur-med) var(--welcome-ease),
-    transform var(--welcome-dur-med) var(--welcome-ease);
-  will-change: opacity, transform;
-}
-.welcome-card.expanded .welcome-expanded > *:nth-child(1){ transition-delay: calc(var(--welcome-delay-stagger) * 2); }
-.welcome-card.expanded .welcome-expanded > *:nth-child(2){ transition-delay: calc(var(--welcome-delay-stagger) * 3); }
-.welcome-card.expanded .welcome-expanded > *:nth-child(3){ transition-delay: calc(var(--welcome-delay-stagger) * 4); }
-.welcome-card.expanded .welcome-expanded > *:nth-child(4){ transition-delay: calc(var(--welcome-delay-stagger) * 5); }
-.welcome-card.expanded .welcome-expanded > * { opacity:1; transform:none; }
-
-/* tiny decorative header inside expanded area */
-.welcome-header{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; }
-
-/* welcome body list style and actions animate slightly different */
-.welcome-body ul{ margin:10px 0 14px; padding-left:18px; color:var(--muted); text-align:left; }
-.welcome-actions{ display:flex; gap:10px; justify-content:center; margin-top:12px; }
-
-/* subtle breathing for the card when it's visible but not expanded */
-@keyframes welcome-breathe {
-  0% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-2px) scale(1.002); }
-  100% { transform: translateY(0) scale(1); }
-}
-.welcome-overlay:not(.hidden) .welcome-card:not(.expanded).float-breathe{
-  animation: welcome-breathe 6s ease-in-out infinite;
-}
-
-/* When the overlay is closing, add a small "ghost" exit to make it feel calming.
-   JS will toggle .closing for the short exit moment (we recommend ~260ms) */
-.welcome-card.closing{
-  transform: translateY(10px) scale(.995);
-  opacity:0;
-  filter: blur(4px);
 }
 
 /* Respect reduced motion */
@@ -372,14 +323,11 @@ body::after{
   .welcome-backdrop{ opacity: var(--welcome-backdrop-opacity); backdrop-filter:none; }
 }
 
-/* small helper: when overlay is visible, indicate inert background for assistive tech */
-.welcome-overlay[aria-hidden="false"] ~ #app { pointer-events:none; user-select:none; filter: blur(2px) saturate(.95); }
-
-/* === Main grid & layout ==================================================== */
+/* === Main grid & layout =================================================== */
 .main{ display:grid; grid-template-columns:1fr 380px; gap:18px; align-items:start; z-index:2; }
 @media (max-width:980px){ .main{ grid-template-columns:1fr; } }
 
-/* === Controls & Buttons (polished) ========================================= */
+/* === Controls & Buttons (monochrome) ====================================== */
 .control-buttons{ display:flex; gap:10px; align-items:center; }
 .btn{
   display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:10px; border:none;
@@ -393,7 +341,7 @@ body::after{
 .btn:active{ transform: translateY(-1px) scale(.995); }
 .btn.primary{
   background: linear-gradient(90deg, rgba(255,255,255,0.98), rgba(245,245,245,0.96));
-  color:var(--accent-ink); box-shadow: 0 12px 36px rgba(0,0,0,0.06);
+  color:var(--text); box-shadow: 0 12px 36px rgba(0,0,0,0.06);
 }
 .btn.ghost{ background:transparent; border:1px solid rgba(255,255,255,0.02); color:var(--muted); }
 
@@ -402,20 +350,20 @@ body::after{
   padding:8px; width:40px; height:40px; justify-content:center;
 }
 
-/* focus-visible (keyboard users) */
-:focus-visible{ outline:none; box-shadow: 0 0 0 6px rgba(162,0,255,0.06); border-radius:8px; }
+/* focus-visible: neutral ring */
+:focus-visible{ outline:none; box-shadow: 0 0 0 6px rgba(255,255,255,0.06); border-radius:8px; }
 
-/* subtle click pulse (JS may add .click-pulse for stronger effect) */
+/* subtle click pulse — neutral */
 .click-pulse::after{
   animation: clickPulse var(--dur-lg) var(--ease-soft) forwards;
 }
 @keyframes clickPulse{
-  0% { box-shadow: inset 0 0 0 0 rgba(162,0,255,0.06); }
-  40% { box-shadow: inset 0 0 0 6px rgba(162,0,255,0.06); }
-  100% { box-shadow: inset 0 0 0 0 rgba(162,0,255,0.00); }
+  0% { box-shadow: inset 0 0 0 0 rgba(255,255,255,0.06); }
+  40% { box-shadow: inset 0 0 0 6px rgba(255,255,255,0.06); }
+  100% { box-shadow: inset 0 0 0 0 rgba(255,255,255,0.00); }
 }
 
-/* === Switch (color-spaces) — stylized & animated =========================== */
+/* === Switch (color-spaces) — simplified =================================== */
 .switch{ display:inline-flex; align-items:center; gap:10px; cursor:pointer; user-select:none; }
 .switch input{ display:none; }
 .switch-track{
@@ -435,11 +383,11 @@ body::after{
 .switch-label{ font-size:13px; color:var(--muted); user-select:none; }
 .switch-track:active::before{ transform: translateX(6px) scale(.98); transition-duration:120ms; }
 
-/* === Gradient bar & stops (animated) ====================================== */
+/* === Gradient bar & stops (visuals kept but monochrome) ================== */
 .bar{ height:72px; border-radius:14px; position:relative; border:1px solid rgba(255,255,255,0.03); overflow:visible; display:flex; align-items:center; padding:10px; cursor:pointer; background: linear-gradient(90deg, rgba(255,255,255,0.01), rgba(0,0,0,0.02)); }
 .bar-gradient{ position:absolute; inset:8px; border-radius:10px; pointer-events:none; box-shadow: inset 0 -6px 30px rgba(0,0,0,0.18); transition: background var(--dur-fast) var(--ease-soft); }
 
-/* stop-dots animations */
+/* stop-dots (monochrome) */
 .stop-dot{
   position:absolute; bottom:-16px; transform:translateX(-50%); width:34px; height:34px; border-radius:50%;
   border:3px solid rgba(0,0,0,0.45); pointer-events:auto; cursor:grab; display:flex; align-items:center; justify-content:center;
@@ -449,20 +397,18 @@ body::after{
 }
 .stop-dot:hover{ transform: translateX(-50%) translateY(-4px) scale(1.06); }
 .stop-dot:active{ cursor:grabbing; transform: translateX(-50%) scale(.98); }
-.stop-dot:focus{ outline:none; box-shadow: 0 0 0 8px rgba(162,0,255,0.06); transform:translateX(-50%) scale(1.08); }
+.stop-dot:focus{ outline:none; box-shadow: 0 0 0 8px rgba(255,255,255,0.06); transform:translateX(-50%) scale(1.08); }
 
-/* tiny floating motion for subtle life (slow) */
+/* floating motion */
 @keyframes floaty {
   0% { transform: translateY(0) }
   50% { transform: translateY(-4px) }
   100% { transform: translateY(0) }
 }
 .stop-dot.floaty{ animation: floaty 4.6s ease-in-out infinite; }
-
-/* dragging states (JS toggles .dragging on document.body) */
 body.dragging .stop-dot{ cursor:grabbing; transform: translateY(-2px) scale(0.98); opacity:0.94; }
 
-/* === Stops list / controls / sliders ====================================== */
+/* === Stops list / controls / sliders ===================================== */
 .stops-list{ margin-top:14px; display:flex; flex-direction:column; gap:10px; }
 .stop-row{ display:flex; align-items:center; gap:12px; padding:12px; border-radius:12px; background: linear-gradient(90deg, rgba(255,255,255,0.012), transparent); border:1px solid rgba(255,255,255,0.02); transition: transform var(--dur-fast) var(--ease-soft); }
 .stop-row:hover{ transform: translateY(-4px); }
@@ -470,7 +416,7 @@ body.dragging .stop-dot{ cursor:grabbing; transform: translateY(-2px) scale(0.98
 .color-swatch:active{ transform: scale(.98); }
 .stop-controls{ display:flex; gap:10px; align-items:center; flex:1; }
 
-/* ranges - cross-browser */
+/* ranges - cross-browser (monochrome thumbs) */
 input[type="range"]{ -webkit-appearance:none; appearance:none; height:36px; background:transparent; width:220px; }
 input[type="range"]::-webkit-slider-runnable-track{ height:8px; border-radius:999px; background: linear-gradient(90deg, rgba(255,255,255,0.06), rgba(0,0,0,0.06)); }
 input[type="range"]::-webkit-slider-thumb{ -webkit-appearance:none; width:18px; height:18px; border-radius:50%; margin-top:-5px; background:#fff; box-shadow: 0 8px 18px rgba(2,2,6,0.35); border:2px solid rgba(0,0,0,0.08); cursor:pointer; transition: box-shadow var(--dur-fast) var(--ease-soft); }
@@ -478,13 +424,13 @@ input[type="range"]::-moz-range-track{ height:8px; border-radius:999px; backgrou
 input[type="range"]::-moz-range-thumb{ width:18px; height:18px; border-radius:50%; background:#fff; box-shadow: 0 8px 18px rgba(2,2,6,0.35); border:2px solid rgba(0,0,0,0.08); cursor:pointer; }
 
 /* subtle focus for range */
-input[type="range"]:focus-visible::-webkit-slider-thumb{ box-shadow: 0 8px 18px rgba(2,2,6,0.45), 0 0 0 6px rgba(162,0,255,0.06); }
+input[type="range"]:focus-visible::-webkit-slider-thumb{ box-shadow: 0 8px 18px rgba(2,2,6,0.45), 0 0 0 6px rgba(255,255,255,0.06); }
 
 /* === Preview / output ===================================================== */
 .preview-box{ border-radius:12px; padding:18px; min-height:120px; display:flex; align-items:center; justify-content:center; background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005)); border:1px dashed rgba(255,255,255,0.03); margin:12px 0; transition: transform var(--dur-fast) var(--ease-soft); }
 .preview-demo{ font-weight:800; font-size:22px; letter-spacing:1px; white-space:pre-wrap; word-break:break-word; -webkit-text-stroke:0.4px rgba(0,0,0,0.06); text-align:center; color:var(--text); }
 
-/* gradient-text helper (apply .gradient-text to the preview element when you render text gradients) */
+/* gradient-text helper - JS should set gradient; kept for functionality */
 .gradient-text{
   background-clip: text;
   -webkit-background-clip: text;
@@ -498,7 +444,7 @@ input[type="range"]:focus-visible::-webkit-slider-thumb{ box-shadow: 0 8px 18px 
   width:100%; min-height:120px; border-radius:10px; padding:14px; border:none; background:rgba(0,0,0,0.06); color:var(--text); font-family:ui-monospace,"Roboto Mono",monospace; resize:vertical; box-shadow: inset 0 -4px 14px rgba(0,0,0,0.18); transition: box-shadow var(--dur-fast) var(--ease-soft);
 }
 
-/* === Color popover (entrance + micro animation) =========================== */
+/* === Color popover (monochrome) ========================================== */
 @keyframes popIn {
   from { transform: translateY(-6px) scale(.985); opacity:0 }
   to   { transform: translateY(0) scale(1); opacity:1 }
@@ -509,8 +455,6 @@ input[type="range"]:focus-visible::-webkit-slider-thumb{ box-shadow: 0 8px 18px 
   animation: popIn var(--dur-med) var(--ease-soft) both;
   transform-origin: top center;
 }
-
-/* anchor arrow (pure CSS) */
 .color-popover::after{
   content:"";
   position:absolute;
@@ -523,19 +467,12 @@ input[type="range"]:focus-visible::-webkit-slider-thumb{ box-shadow: 0 8px 18px 
   border-top:1px solid rgba(255,255,255,0.02);
   filter: drop-shadow(0 -4px 8px rgba(0,0,0,0.12));
 }
-
-/* popover rows */
 .color-popover .row{ display:flex; gap:8px; align-items:center; margin-top:8px; }
 .color-popover input[type="color"]{ width:56px; height:40px; border-radius:8px; border:none; padding:0; }
-
-/* micro hint */
 .color-popover .hint{ font-size:12px; color:var(--muted); margin-top:6px; }
 
-/* === Tooltip (small, directional) ========================================== */
-.tooltip{
-  position:relative;
-  display:inline-block;
-}
+/* === Tooltip ============================================================== */
+.tooltip{ position:relative; display:inline-block; }
 .tooltip .tip{
   position:absolute;
   bottom:calc(100% + 8px);
@@ -555,7 +492,7 @@ input[type="range"]:focus-visible::-webkit-slider-thumb{ box-shadow: 0 8px 18px 
 .tooltip:hover .tip,
 .tooltip:focus-within .tip{ opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto; }
 
-/* === Toasts (temporary messages) ========================================== */
+/* === Toasts =============================================================== */
 .toasts{ position:fixed; right:20px; bottom:20px; z-index:99999; display:flex; flex-direction:column; gap:10px; align-items:flex-end; }
 .toast{
   min-width:220px; max-width:360px; padding:12px 14px; border-radius:10px; color:var(--text); background: linear-gradient(180deg, rgba(0,0,0,0.5), rgba(0,0,0,0.44)); box-shadow:var(--shadow-sm); opacity:0; transform: translateY(8px); transition: all 320ms var(--ease-soft);
@@ -619,16 +556,14 @@ input[type="range"]:focus-visible::-webkit-slider-thumb{ box-shadow: 0 8px 18px 
   .welcome-backdrop{ transition:none; }
 }
 
-/* === Small utility classes JS can toggle ================================== */
+/* === Small utilities ====================================================== */
 .hidden{ display:none !important; }
 .fade-in{ animation: popIn var(--dur-med) var(--ease-soft) both; }
 .pop-open{ transform: scale(1.01); box-shadow: 0 30px 90px rgba(2,2,6,0.6); }
-
-/* useful state classes */
 .disabled{ opacity:0.44; pointer-events:none; }
 .center{ display:flex; align-items:center; justify-content:center; }
 
-/* === Print styles (cleaned export) ======================================== */
+/* === Print stylesheet ===================================================== */
 @media print{
   body{ background: #fff; color:#000; }
   .card, .preview, .controls, .footer{ box-shadow:none; background:transparent; border:none; }
@@ -636,12 +571,11 @@ input[type="range"]:focus-visible::-webkit-slider-thumb{ box-shadow: 0 8px 18px 
 }
 
 /* =============================================================================
-   End of file — small notes:
-   - Use JS to toggle classes:
-     * body.overlay-open  -> when welcome overlay is visible
-     * welcome-card.expanded -> to show expanded welcome content
-     * .color-popover positioning should be handled by JS (left/top) and can use .pop-open to animate
-     * .gradient-text should be given an inline gradient via `style="background: linear-gradient(...)"` or set by JS
-   - For range cross-browser consistency we included -webkit and -moz rules.
-   - Small helpers: .toast (show -> add .show), .click-pulse (for quick feedback)
-   ========================================================================== */
+   End of cleaned file.
+   Notes:
+   - If your markup uses a different selector name for the welcome button, add it to
+     the "Hide typical 'welcome button' names" list at the top of the welcome section.
+   - The welcome overlay is now fixed & centered. To show it via JS toggle: remove
+     .hidden from .welcome-overlay or add .welcome-overlay[aria-hidden="false"].
+   - Focus rings & pulses use neutral (white fade) tones now instead of purple.
+   ============================================================================= */
