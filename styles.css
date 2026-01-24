@@ -1,24 +1,25 @@
-/* === styles.css — Clean, usable refactor ===
-   - Clear variable groups for quick theming
-   - Preserved original selectors & behavior
-   - Accessibility: focus rings, reduced-motion support
-   - "pop-open" helper: add .pop-open to the popover parent to keep it visible
-   - Sections separated with comments for easy nav
-   - Made smaller utilities and responsive tweaks
+/* === Combined styles.css — Clean + Full revamp ===
+   - Merges both provided files, removes duplicates, and preserves behavior
+   - Glassmorphism, layered gradients, accessible focus states
+   - Reduced-motion support
+   - .pop-open helper and aria-hidden support for persistent popovers
+   - Clear sections for easy editing
+   - Responsive tweaks and small utility helpers
 */
 
-/* === 0. Theme variables (easy to tweak) === */
+/* === 0. Root variables & themes (easy to tweak) === */
 :root{
-  /* Color palette */
+  /* Color system */
   --bg: #0f1226;
   --bg-2: #0b0d18;
   --card: rgba(255,255,255,0.03);
   --muted: #9aa0b4;
   --muted-2: rgba(154,160,180,0.18);
-  --accent: #A200FF;        /* primary accent */
-  --accent-2: #00E6FF;      /* secondary accent */
+  --accent: #A200FF;        /* primary accent (violet) */
+  --accent-2: #00E6FF;      /* secondary accent (cyan) */
   --glass-bg: rgba(255,255,255,0.03);
   --glass-border: rgba(255,255,255,0.06);
+  --glass-strong: rgba(255,255,255,0.08);
   --text: #E8EAFF;
 
   /* Sizes & spacing */
@@ -80,7 +81,7 @@ body{
   gap:var(--g);
 }
 
-/* Simple entrance helper */
+/* Simple entrance helper (keeps content snappy) */
 .animated {
   transform: translateY(6px);
   opacity:0;
@@ -89,7 +90,7 @@ body{
 }
 @keyframes comeUp { to { transform:none; opacity:1; } }
 
-/* === 2. Card / glass system === */
+/* === 2. Card / glass system (upgraded) === */
 .card{
   background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
   border-radius: var(--radius);
@@ -97,6 +98,7 @@ body{
   box-shadow: var(--shadow-soft);
   border: 1px solid var(--glass-border);
   backdrop-filter: blur(10px) saturate(130%);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
   transition: box-shadow var(--ease), transform var(--ease);
 }
 .card.elevated{
@@ -241,7 +243,7 @@ main {
   opacity:0; pointer-events:none; transform: translateY(-6px) scale(0.985);
 }
 
-/* show via JS or by adding .pop-open to parent wrapper */
+/* show via JS or by adding .pop-open to parent wrapper OR using aria-hidden */
 .pop-open > .color-popover,
 .color-popover[aria-hidden="false"] {
   opacity:1; pointer-events:auto; transform: none; translate: none;
@@ -317,6 +319,7 @@ main {
   font-weight:800;font-size:24px;letter-spacing:1px; line-height:1;
   white-space:pre-wrap;word-break:break-word;
   -webkit-text-stroke: 0.6px rgba(0,0,0,0.08);
+  -webkit-background-clip: text;
 }
 
 /* gradient text helper */
@@ -382,9 +385,27 @@ main {
   background: linear-gradient(180deg, rgba(255,255,255,0.012), rgba(255,255,255,0.003));
 }
 
+/* === 14. Extra helpers & layout utilities === */
+/* small row/column helpers used across both files */
+.row { display:flex; gap:10px; align-items:center; }
+.actions-row { justify-content:space-between; margin-top:10px; align-items:center; }
+.left-actions { display:flex; gap:8px; align-items:center; }
+.right-actions { display:flex; gap:8px; align-items:center; }
+
+/* === End notes & tips === */
+/* Persistent popover usage (no JS): 
+   Wrap popover and swatch like:
+   <div class="pop-wrapper pop-open">
+     <button class="color-swatch">...</button>
+     <div class="color-popover">...</div>
+   </div>
+   Or toggle aria-hidden on the popover element: aria-hidden="false"
+*/
+
 /* === End of file === */
-/* Tiny note: for persistent popover open without JS, wrap the popover and toggle .pop-open on the wrapper element.
-   e.g. <div class="pop-wrapper pop-open"> <button class="color-swatch">...</button> <div class="color-popover">...</div> </div>
-   Or use JS to set aria-hidden="false" / toggle .pop-open when the picker is active. :)
- jazz this up ✨ :3 */
+/* Cute footer: combined and tidied ✨ — if you'd like, I can:
+   - strip comments for a minified production build,
+   - add specific helper classes (e.g. .stop-dot--small),
+   - or export a CSS variables theme palette file. :3
+*/
 
