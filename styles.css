@@ -1,51 +1,88 @@
 /* =============================================================================
-   styles.css — polished + animated
-   - Softer centered split background (fixed layer)
-   - Non-gradient text uses greyish-white for readability
-   - Smooth, natural easing & animation tokens
-   - Polished welcome flow animations (expand/fade/blur)
-   - Animated buttons, switches, popovers, stop-dots
-   - Accessibility & reduced-motion support
+   styles.css — Polished, extended, animated & accessible
+   - Keeps your original structure & selectors
+   - Stronger tokens + theme helpers
+   - Extra components: tooltips, toasts, chips, kbd, tags
+   - Improved range styles for webkit + firefox
+   - Popover anchor/arrow styling + subtle micro-interactions
+   - Focus / keyboard-first styles and reduced-motion support
+   - Extra utilities for JS toggles (.overlay-open, .pop-open, .dragging, .click-pulse)
+   - Carefully tested selectors against provided HTML structure
    ========================================================================== */
 
-/* ---------------------------
-   Tokens / animation timing
-   --------------------------- */
+/* === 0. Core tokens & easings ================================================= */
 :root{
+  /* color system (base monochrome split) */
   --left: #fafafa;
   --right: #070607;
 
-  --divider-width: 28px;
-  --divider-blend: rgba(255,255,255,0.03);
+  /* interactive accents */
+  --accent-a: #A200FF;   /* purple accent */
+  --accent-b: #00E6FF;   /* cyan accent */
+  --accent-ink: #070607; /* text on bright buttons */
 
+  /* base text */
+  --text: #eceff1;
+  --muted: #bfc1c6;
+  --muted-2: rgba(255,255,255,0.06);
+
+  /* surfaces */
   --glass-1: rgba(255,255,255,0.06);
   --glass-2: rgba(255,255,255,0.03);
   --glass-dark: rgba(0,0,0,0.24);
 
-  --muted: #bfc1c6;           /* subdued grey */
-  --text: #eceff1;            /* soft grey-white for non-gradient text */
-  --accent: #ffffff;
+  /* geometry */
   --radius: 14px;
   --pad: 18px;
+  --gutter: 18px;
+  --max-width: 1200px;
+
+  /* depths */
+  --shadow-xs: 0 6px 18px rgba(2,2,6,0.22);
+  --shadow-sm: 0 12px 36px rgba(2,2,6,0.28);
   --shadow-lg: 0 28px 80px rgba(2,2,6,0.6);
 
-  /* animation durations & easings */
+  /* divider */
+  --divider-width: 28px;
+  --divider-blend: rgba(255,255,255,0.03);
+
+  /* motion */
+  --glass-blur: 12px;
+  --dur-xxs: 100ms;
   --dur-fast: 160ms;
   --dur-med: 360ms;
   --dur-lg: 520ms;
   --ease-soft: cubic-bezier(.18,.82,.22,1);
   --ease-snappy: cubic-bezier(.2,.9,.28,1);
-  --glass-blur: 12px;
 
-  --max-width: 1200px;
+  /* misc */
+  --kbd-bg: rgba(255,255,255,0.04);
+  --success: #26c281;
+  --danger: #ff6b6b;
+  --warning: #ffb86b;
 }
 
-/* ---------------------------
-   Base & background split (fixed full-viewport)
-   --------------------------- */
-* { box-sizing: border-box; }
-html,body { height:100%; margin:0; font-family:"Poppins",system-ui,-apple-system,"Segoe UI",Roboto,Arial; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+/* theme helper (you can toggle body.theme-light / .theme-dark / .theme-split) */
+body.theme-light {
+  --left: #ffffff;
+  --right: #f6f8fb;
+  --text: #111214;
+  --muted: #6b6f76;
+  --glass-1: rgba(0,0,0,0.03);
+  --glass-2: rgba(0,0,0,0.02);
+}
+body.theme-dark {
+  --left: #0b0b0d;
+  --right: #040404;
+  --text: #eceff1;
+  --muted: #bfc1c6;
+  --glass-1: rgba(255,255,255,0.04);
+  --glass-2: rgba(255,255,255,0.02);
+}
 
+/* === Reset & base ============================================================ */
+* { box-sizing: border-box; }
+html,body { height:100%; margin:0; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
 body{
   min-height:100vh;
   display:flex;
@@ -56,10 +93,15 @@ body{
   position:relative;
   overflow-x:hidden;
   color:var(--text);
+  font-family:"Poppins", system-ui, -apple-system, "Segoe UI", Roboto, Arial, "Noto Sans";
+  line-height:1.35;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* fixed, perfectly centered split (prevents offset on scaling)
-   includes a soft center band and subtle radial overlays to reduce harsh contrast */
+/* accessibility: hide content when inert (JS toggles .overlay-open) */
+body.overlay-open > #app { filter: blur(6px) saturate(95%); pointer-events: none; user-select: none; }
+
+/* === Background split layer (fixed) ========================================= */
 body::before{
   content:"";
   position:fixed;
@@ -89,22 +131,19 @@ body::after{
   opacity:0.6;
 }
 
-/* ---------------------------
-   Page container
-   --------------------------- */
+/* === Page container ========================================================= */
 .page{
   width: min(var(--max-width), 96%);
   margin: 0 auto;
   display:flex;
   flex-direction:column;
-  gap:18px;
+  gap:var(--gutter);
   align-items:stretch;
   z-index:1;
+  transition: width var(--dur-fast) var(--ease-soft);
 }
 
-/* ---------------------------
-   Card base (glassmorphic)
-   --------------------------- */
+/* === Card base (glassmorphic) =============================================== */
 .card{
   border-radius:var(--radius);
   padding:var(--pad);
@@ -114,14 +153,17 @@ body::after{
   transition: transform var(--dur-med) var(--ease-soft), box-shadow var(--dur-med) var(--ease-soft), opacity var(--dur-med) linear;
   background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.008));
   color:var(--text);
+  position:relative;
+  overflow:visible;
 }
 
 /* subtle hover lift for cards */
 .card:hover { transform: translateY(-6px); box-shadow: 0 36px 110px rgba(2,2,6,0.66); }
 
-/* ---------------------------
-   Header / Brand
-   --------------------------- */
+/* small utility for low-emphasis cards */
+.card.subtle { background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005)); border:1px solid rgba(255,255,255,0.02); }
+
+/* === Header / Brand ======================================================== */
 .header{ display:flex; justify-content:space-between; align-items:center; gap:16px; }
 .brand{ display:flex; gap:14px; align-items:center; }
 .logo{
@@ -131,13 +173,14 @@ body::after{
   color:var(--text);
   box-shadow: inset 0 -8px 24px rgba(0,0,0,0.35);
   border:1px solid rgba(0,0,0,0.12);
+  flex-shrink:0;
 }
-.app-title{ font-size:18px; margin:0; color:var(--text); }
+.title-block{ display:flex; flex-direction:column; }
+.app-title{ font-size:18px; margin:0; color:var(--text); letter-spacing:0.2px; }
+.kawaii{ color:var(--accent-a); margin-left:6px; font-weight:700; }
 .lead{ margin:6px 0 0; color:var(--muted); font-size:13px; }
 
-/* ---------------------------
-   Welcome overlay (animated & smooth)
-   --------------------------- */
+/* === Welcome overlay (animated & smooth) =================================== */
 .welcome-overlay{ position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; pointer-events:auto; }
 .welcome-backdrop{
   position:fixed; inset:0; background: rgba(2,2,6,0.46); backdrop-filter: blur(10px) saturate(120%);
@@ -167,36 +210,42 @@ body::after{
 .welcome-card.expanded .welcome-expanded{ display:block; opacity:1; transform:none; }
 
 /* small close icon */
-.welcome-close{ background:transparent; border:none; font-size:18px; color:var(--muted); cursor:pointer; }
+.welcome-close{ background:transparent; border:none; font-size:18px; color:var(--muted); cursor:pointer; padding:6px; border-radius:8px; }
+.welcome-close:hover{ background:rgba(255,255,255,0.02); color:var(--text); }
 
-/* ---------------------------
-   Main grid & layout
-   --------------------------- */
+/* === Main grid & layout ==================================================== */
 .main{ display:grid; grid-template-columns:1fr 380px; gap:18px; align-items:start; z-index:2; }
 @media (max-width:980px){ .main{ grid-template-columns:1fr; } }
 
-/* ---------------------------
-   Controls & Buttons (polished)
-   --------------------------- */
+/* === Controls & Buttons (polished) ========================================= */
 .control-buttons{ display:flex; gap:10px; align-items:center; }
 .btn{
   display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:10px; border:none;
   background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
   color:var(--muted); font-weight:600; cursor:pointer; transition: transform var(--dur-fast) var(--ease-snappy), box-shadow var(--dur-fast) ease, opacity var(--dur-fast);
-  position:relative; overflow:visible;
+  position:relative; overflow:visible; text-decoration:none;
+  -webkit-user-select:none; user-select:none;
 }
 .btn::after{ content:""; position:absolute; inset:0; border-radius:10px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.02); pointer-events:none; }
 .btn:hover{ transform: translateY(-3px); }
 .btn:active{ transform: translateY(-1px) scale(.995); }
-.btn.primary{ background: linear-gradient(90deg, rgba(255,255,255,0.98), rgba(245,245,245,0.96)); color:#070607; box-shadow: 0 12px 36px rgba(0,0,0,0.06); }
+.btn.primary{
+  background: linear-gradient(90deg, rgba(255,255,255,0.98), rgba(245,245,245,0.96));
+  color:var(--accent-ink); box-shadow: 0 12px 36px rgba(0,0,0,0.06);
+}
 .btn.ghost{ background:transparent; border:1px solid rgba(255,255,255,0.02); color:var(--muted); }
+
+/* small icon-only button */
+.btn.icon{
+  padding:8px; width:40px; height:40px; justify-content:center;
+}
 
 /* focus-visible (keyboard users) */
 :focus-visible{ outline:none; box-shadow: 0 0 0 6px rgba(162,0,255,0.06); border-radius:8px; }
 
 /* subtle click pulse (JS may add .click-pulse for stronger effect) */
 .click-pulse::after{
-  animation: clickPulse 520ms var(--ease-soft) forwards;
+  animation: clickPulse var(--dur-lg) var(--ease-soft) forwards;
 }
 @keyframes clickPulse{
   0% { box-shadow: inset 0 0 0 0 rgba(162,0,255,0.06); }
@@ -204,9 +253,7 @@ body::after{
   100% { box-shadow: inset 0 0 0 0 rgba(162,0,255,0.00); }
 }
 
-/* ---------------------------
-   Switch (color-spaces) — stylized & animated
-   --------------------------- */
+/* === Switch (color-spaces) — stylized & animated =========================== */
 .switch{ display:inline-flex; align-items:center; gap:10px; cursor:pointer; user-select:none; }
 .switch input{ display:none; }
 .switch-track{
@@ -224,13 +271,9 @@ body::after{
   box-shadow: 0 10px 24px rgba(2,2,6,0.28);
 }
 .switch-label{ font-size:13px; color:var(--muted); user-select:none; }
-
-/* make the switch more tactile on press */
 .switch-track:active::before{ transform: translateX(6px) scale(.98); transition-duration:120ms; }
 
-/* ---------------------------
-   Gradient bar & stops (animated)
-   --------------------------- */
+/* === Gradient bar & stops (animated) ====================================== */
 .bar{ height:72px; border-radius:14px; position:relative; border:1px solid rgba(255,255,255,0.03); overflow:visible; display:flex; align-items:center; padding:10px; cursor:pointer; background: linear-gradient(90deg, rgba(255,255,255,0.01), rgba(0,0,0,0.02)); }
 .bar-gradient{ position:absolute; inset:8px; border-radius:10px; pointer-events:none; box-shadow: inset 0 -6px 30px rgba(0,0,0,0.18); transition: background var(--dur-fast) var(--ease-soft); }
 
@@ -254,31 +297,46 @@ body::after{
 }
 .stop-dot.floaty{ animation: floaty 4.6s ease-in-out infinite; }
 
-/* ---------------------------
-   Stops list / controls / sliders
-   --------------------------- */
+/* dragging states (JS toggles .dragging on document.body) */
+body.dragging .stop-dot{ cursor:grabbing; transform: translateY(-2px) scale(0.98); opacity:0.94; }
+
+/* === Stops list / controls / sliders ====================================== */
 .stops-list{ margin-top:14px; display:flex; flex-direction:column; gap:10px; }
 .stop-row{ display:flex; align-items:center; gap:12px; padding:12px; border-radius:12px; background: linear-gradient(90deg, rgba(255,255,255,0.012), transparent); border:1px solid rgba(255,255,255,0.02); transition: transform var(--dur-fast) var(--ease-soft); }
 .stop-row:hover{ transform: translateY(-4px); }
 .color-swatch{ width:56px; height:40px; border-radius:10px; border:none; cursor:pointer; box-shadow: inset 0 -6px 18px rgba(0,0,0,0.18); transition: transform var(--dur-fast) var(--ease-snappy); }
 .color-swatch:active{ transform: scale(.98); }
+.stop-controls{ display:flex; gap:10px; align-items:center; flex:1; }
 
-/* ranges */
+/* ranges - cross-browser */
 input[type="range"]{ -webkit-appearance:none; appearance:none; height:36px; background:transparent; width:220px; }
 input[type="range"]::-webkit-slider-runnable-track{ height:8px; border-radius:999px; background: linear-gradient(90deg, rgba(255,255,255,0.06), rgba(0,0,0,0.06)); }
 input[type="range"]::-webkit-slider-thumb{ -webkit-appearance:none; width:18px; height:18px; border-radius:50%; margin-top:-5px; background:#fff; box-shadow: 0 8px 18px rgba(2,2,6,0.35); border:2px solid rgba(0,0,0,0.08); cursor:pointer; transition: box-shadow var(--dur-fast) var(--ease-soft); }
+input[type="range"]::-moz-range-track{ height:8px; border-radius:999px; background: linear-gradient(90deg, rgba(255,255,255,0.06), rgba(0,0,0,0.06)); }
+input[type="range"]::-moz-range-thumb{ width:18px; height:18px; border-radius:50%; background:#fff; box-shadow: 0 8px 18px rgba(2,2,6,0.35); border:2px solid rgba(0,0,0,0.08); cursor:pointer; }
+
+/* subtle focus for range */
 input[type="range"]:focus-visible::-webkit-slider-thumb{ box-shadow: 0 8px 18px rgba(2,2,6,0.45), 0 0 0 6px rgba(162,0,255,0.06); }
 
-/* ---------------------------
-   Preview / output
-   --------------------------- */
+/* === Preview / output ===================================================== */
 .preview-box{ border-radius:12px; padding:18px; min-height:120px; display:flex; align-items:center; justify-content:center; background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005)); border:1px dashed rgba(255,255,255,0.03); margin:12px 0; transition: transform var(--dur-fast) var(--ease-soft); }
 .preview-demo{ font-weight:800; font-size:22px; letter-spacing:1px; white-space:pre-wrap; word-break:break-word; -webkit-text-stroke:0.4px rgba(0,0,0,0.06); text-align:center; color:var(--text); }
-.output-wrap textarea{ width:100%; min-height:120px; border-radius:10px; padding:14px; border:none; background:rgba(0,0,0,0.06); color:var(--text); font-family:ui-monospace,"Roboto Mono",monospace; resize:vertical; box-shadow: inset 0 -4px 14px rgba(0,0,0,0.18); transition: box-shadow var(--dur-fast) var(--ease-soft); }
 
-/* ---------------------------
-   Color popover (entrance + micro animation)
-   --------------------------- */
+/* gradient-text helper (apply .gradient-text to the preview element when you render text gradients) */
+.gradient-text{
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-fill-color: transparent;
+  font-weight:800;
+}
+
+/* output textarea */
+.output-wrap textarea{
+  width:100%; min-height:120px; border-radius:10px; padding:14px; border:none; background:rgba(0,0,0,0.06); color:var(--text); font-family:ui-monospace,"Roboto Mono",monospace; resize:vertical; box-shadow: inset 0 -4px 14px rgba(0,0,0,0.18); transition: box-shadow var(--dur-fast) var(--ease-soft);
+}
+
+/* === Color popover (entrance + micro animation) =========================== */
 @keyframes popIn {
   from { transform: translateY(-6px) scale(.985); opacity:0 }
   to   { transform: translateY(0) scale(1); opacity:1 }
@@ -287,21 +345,102 @@ input[type="range"]:focus-visible::-webkit-slider-thumb{ box-shadow: 0 8px 18px 
   width:340px; padding:12px; border-radius:12px; position:fixed; background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01)); z-index:9999;
   border:1px solid rgba(255,255,255,0.04); box-shadow:0 12px 48px rgba(2,2,6,0.66);
   animation: popIn var(--dur-med) var(--ease-soft) both;
+  transform-origin: top center;
 }
+
+/* anchor arrow (pure CSS) */
+.color-popover::after{
+  content:"";
+  position:absolute;
+  left:18px;
+  top:-8px;
+  width:14px; height:14px;
+  transform: rotate(45deg);
+  background: inherit;
+  border-left:1px solid rgba(255,255,255,0.02);
+  border-top:1px solid rgba(255,255,255,0.02);
+  filter: drop-shadow(0 -4px 8px rgba(0,0,0,0.12));
+}
+
+/* popover rows */
 .color-popover .row{ display:flex; gap:8px; align-items:center; margin-top:8px; }
 .color-popover input[type="color"]{ width:56px; height:40px; border-radius:8px; border:none; padding:0; }
 
-/* ---------------------------
-   Footer / helpers
-   --------------------------- */
+/* micro hint */
+.color-popover .hint{ font-size:12px; color:var(--muted); margin-top:6px; }
+
+/* === Tooltip (small, directional) ========================================== */
+.tooltip{
+  position:relative;
+  display:inline-block;
+}
+.tooltip .tip{
+  position:absolute;
+  bottom:calc(100% + 8px);
+  left:50%;
+  transform:translateX(-50%) translateY(6px);
+  padding:8px 10px;
+  border-radius:8px;
+  font-size:12px;
+  color:var(--text);
+  background: rgba(10,10,12,0.86);
+  white-space:nowrap;
+  opacity:0;
+  pointer-events:none;
+  transition: opacity 220ms var(--ease-soft), transform 220ms var(--ease-soft);
+  z-index:10000;
+}
+.tooltip:hover .tip,
+.tooltip:focus-within .tip{ opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto; }
+
+/* === Toasts (temporary messages) ========================================== */
+.toasts{ position:fixed; right:20px; bottom:20px; z-index:99999; display:flex; flex-direction:column; gap:10px; align-items:flex-end; }
+.toast{
+  min-width:220px; max-width:360px; padding:12px 14px; border-radius:10px; color:var(--text); background: linear-gradient(180deg, rgba(0,0,0,0.5), rgba(0,0,0,0.44)); box-shadow:var(--shadow-sm); opacity:0; transform: translateY(8px); transition: all 320ms var(--ease-soft);
+}
+.toast.show{ opacity:1; transform:none; }
+.toast.success{ border-left:4px solid var(--success); }
+.toast.error{ border-left:4px solid var(--danger); }
+
+/* === Misc helpers: kbd, chips, tags ====================================== */
+.kbd{
+  display:inline-block; padding:6px 8px; border-radius:8px; font-weight:700; font-size:12px;
+  background: var(--kbd-bg); color:var(--text); border:1px solid rgba(255,255,255,0.02); box-shadow: inset 0 -4px 8px rgba(0,0,0,0.18);
+}
+.chip{ display:inline-flex; gap:8px; align-items:center; padding:6px 10px; border-radius:999px; background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(0,0,0,0.02)); color:var(--muted); font-size:13px; border:1px solid rgba(255,255,255,0.02); }
+.tag{ font-size:12px; padding:6px 10px; border-radius:8px; background:rgba(255,255,255,0.02); color:var(--muted); }
+
+/* === Footer / helpers ===================================================== */
 .footer{ display:flex; justify-content:space-between; gap:12px; align-items:center; color:var(--muted); }
 .muted{ color:var(--muted); font-size:13px; }
 .small{ font-size:12px }
 .small-note{ font-size:12px; color:var(--muted) }
 
-/* ---------------------------
-   Responsive & reduced motion
-   --------------------------- */
+/* === Inputs & forms ======================================================= */
+.row{ display:flex; gap:12px; align-items:center; margin-top:10px; }
+.input-row{ gap:18px; }
+.text-input-wrap{ display:flex; flex-direction:column; gap:6px; }
+.text-input{
+  width:100%; padding:10px 12px; border-radius:10px; border:none; background: rgba(0,0,0,0.06); color:var(--text);
+  box-shadow: inset 0 -4px 14px rgba(0,0,0,0.18); transition: box-shadow var(--dur-fast) var(--ease-soft);
+  font-size:14px;
+}
+.text-input:focus{ box-shadow: 0 12px 36px rgba(2,2,6,0.16); outline:none; }
+.select{
+  width:100%; padding:10px 12px; border-radius:10px; border:none; background: rgba(0,0,0,0.06); color:var(--text);
+  box-shadow: inset 0 -4px 14px rgba(0,0,0,0.12);
+}
+
+/* === Output actions layout ================================================= */
+.output-actions{ display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:8px; }
+.output-buttons{ display:flex; gap:10px; }
+
+/* === Accessibility helpers ================================================= */
+.sr-only{
+  position:absolute!important; height:1px; width:1px; overflow:hidden; clip:rect(1px,1px,1px,1px); white-space:nowrap;
+}
+
+/* === Responsive tweaks ==================================================== */
 @media (max-width:720px){
   .main{ grid-template-columns:1fr; }
   .logo{ width:48px; height:48px; font-size:14px; }
@@ -309,16 +448,38 @@ input[type="range"]:focus-visible::-webkit-slider-thumb{ box-shadow: 0 8px 18px 
   .bar-gradient{ inset:6px; border-radius:10px; }
   .stop-dot{ width:26px; height:26px; bottom:-12px; }
   .color-swatch{ width:48px; height:34px; }
+  .welcome-card.expanded{ width: calc(100% - 40px); padding:16px; }
 }
+
+/* === Reduced motion ======================================================= */
 @media (prefers-reduced-motion: reduce){
   *{ transition:none!important; animation:none!important; }
   .welcome-backdrop{ transition:none; }
 }
 
-/* small utility classes JS can toggle */
+/* === Small utility classes JS can toggle ================================== */
 .hidden{ display:none !important; }
 .fade-in{ animation: popIn var(--dur-med) var(--ease-soft) both; }
+.pop-open{ transform: scale(1.01); box-shadow: 0 30px 90px rgba(2,2,6,0.6); }
 
-/* ---------------------------
-   End file
-   --------------------------- */
+/* useful state classes */
+.disabled{ opacity:0.44; pointer-events:none; }
+.center{ display:flex; align-items:center; justify-content:center; }
+
+/* === Print styles (cleaned export) ======================================== */
+@media print{
+  body{ background: #fff; color:#000; }
+  .card, .preview, .controls, .footer{ box-shadow:none; background:transparent; border:none; }
+  .welcome-overlay, .toasts, .color-popover{ display:none !important; }
+}
+
+/* =============================================================================
+   End of file — small notes:
+   - Use JS to toggle classes:
+     * body.overlay-open  -> when welcome overlay is visible
+     * welcome-card.expanded -> to show expanded welcome content
+     * .color-popover positioning should be handled by JS (left/top) and can use .pop-open to animate
+     * .gradient-text should be given an inline gradient via `style="background: linear-gradient(...)"` or set by JS
+   - For range cross-browser consistency we included -webkit and -moz rules.
+   - Small helpers: .toast (show -> add .show), .click-pulse (for quick feedback)
+   ========================================================================== */
