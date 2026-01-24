@@ -1,84 +1,77 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Terraria Gradient Maker — Vortex's Toy</title>
-<link rel="icon" type="image/x-icon" href="icon.png">
-<!-- Google Font -->
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Terraria Gradient Maker — Vortex's Toy</title>
+  <link rel="icon" type="image/x-icon" href="icon.png">
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div class="container">
-    <header>
+    <header class="card header-card">
       <div class="title">
-        <div class="logo">VG</div>
+        <div class="logo" aria-hidden="true">VG</div>
         <div>
           <h1>Terraria Gradient Maker</h1>
-          <p class="lead">Build multi-stop gradients and export `[c/HEX:char]` strings for Terraria (copy & paste ready).</p>
+          <p class="lead">Build multi-stop gradients and export <code>[c/HEX:char]</code> strings for Terraria — copy & paste ready.</p>
         </div>
       </div>
-      <div class="muted">Made for you, Vortex ✨</div>
+      <div class="muted small-note">Made for you, Vortex ✨</div>
     </header>
 
     <main>
-      <section class="card controls">
-        <div class="gradient-bar-wrap">
-          <div class="flex-between">
-            <div style="font-weight:700">Gradient Bar</div>
-            <div class="muted">Add stops, drag sliders, preview live</div>
+      <section class="card controls" aria-label="Gradient controls">
+        <div class="section-title">
+          <div style="font-weight:700">Gradient Bar</div>
+          <div class="muted">Add stops, drag dots, preview live</div>
+        </div>
+
+        <div id="bar" class="bar" title="Gradient preview" role="presentation">
+          <div class="stops" id="stop-dots" aria-hidden="true"></div>
+        </div>
+
+        <div class="row actions-row">
+          <div class="left-actions">
+            <button class="btn" id="add-stop-btn" title="Add a new color stop" aria-label="Add stop">➕ Add</button>
+            <button class="btn" id="rainbow-btn" title="Apply rainbow preset" aria-label="Rainbow preset">🌈 Rainbow</button>
+            <button class="btn" id="reset-btn" title="Reset to two stops" aria-label="Reset">♻️ Reset</button>
           </div>
 
-          <!-- Gradient bar -->
-          <div id="bar" class="bar" title="Gradient preview">
-            <div class="stops" id="stop-dots"></div>
-          </div>
-
-          <div class="row" style="justify-content:space-between">
-            <div style="display:flex;gap:8px">
-              <button class="btn" id="add-stop-btn" title="Add a new color stop">+ Add stop</button>
-              <button class="btn" id="rainbow-btn" title="Apply rainbow preset">🌈 Rainbow preset</button>
-              <button class="btn" id="reset-btn" title="Reset to two stops">♻️ Reset</button>
-            </div>
-
-            <div style="display:flex;gap:8px;align-items:center">
-              <label class="muted" style="font-size:13px">Color spaces?</label>
-              <input type="checkbox" id="color-spaces" checked>
-            </div>
+          <div class="right-actions">
+            <label class="muted" for="color-spaces" style="margin-right:8px">Color spaces?</label>
+            <input type="checkbox" id="color-spaces" checked aria-label="Include spaces when coloring">
           </div>
         </div>
 
-        <div style="height:8px"></div>
+        <div id="stops-list" class="stops-list" aria-live="polite"></div>
 
-        <!-- Stops list -->
-        <div id="stops-list" style="display:flex;flex-direction:column;gap:10px"></div>
-
-        <div style="height:12px"></div>
-
-        <div style="display:flex;gap:10px;align-items:center">
-          <div style="flex:1">
+        <div class="row input-row">
+          <div class="text-input-wrap" style="flex:1">
             <label class="muted">Text</label>
-            <input type="text" id="text-input" style="width:100%;padding:10px;border-radius:10px;border:none;background:rgba(0,0,0,0.25);color:white;font-size:15px" value="AHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH" />
+            <input type="text" id="text-input" class="text-input" aria-label="Text to color" value="AHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH" />
           </div>
 
           <div style="min-width:120px">
             <label class="muted">Mode</label>
-            <select id="mode" style="width:100%;padding:10px;border-radius:10px;border:none;background:rgba(0,0,0,0.25);color:white;font-weight:600">
+            <select id="mode" class="select" aria-label="Gradient mode">
               <option value="linear">Left → Right (linear)</option>
-              <option value="per-letter">Per-letter (same)</option>
+              <option value="per-letter">Per-letter</option>
             </select>
           </div>
         </div>
 
-        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px">
-          <button class="btn" id="preview-copy" title="Copy preview colored HTML (for web)">Copy HTML</button>
-          <button class="btn primary" id="copy-btn" title="Copy Terraria codes">Copy Terraria Code</button>
+        <div class="row control-bottom">
+          <div style="display:flex;gap:8px">
+            <button class="btn" id="preview-copy" title="Copy preview colored HTML" aria-label="Copy HTML preview">Copy HTML</button>
+            <button class="btn primary" id="copy-btn" title="Copy Terraria codes" aria-label="Copy Terraria codes">Copy Terraria Code</button>
+          </div>
         </div>
-
       </section>
 
-      <aside class="card preview">
+      <aside class="card preview" aria-label="Preview and output">
         <div class="flex-between">
           <div>
             <div style="font-weight:700">Preview</div>
@@ -91,27 +84,27 @@
         </div>
 
         <div class="preview-box">
-          <div class="preview-demo" id="preview"></div>
+          <div class="preview-demo" id="preview" aria-live="polite"></div>
         </div>
 
-        <div>
+        <div class="output-wrap">
           <label class="muted">Terraria string (copy this)</label>
-          <textarea id="output" readonly></textarea>
+          <textarea id="output" readonly aria-label="Terraria output"></textarea>
         </div>
 
-        <div style="display:flex;gap:10px;justify-content:space-between;align-items:center">
-          <div class="muted">Tip: paste into a Terraria sign, chat command, or server broadcast.</div>
+        <div class="row output-actions">
+          <div class="muted small-note">Tip: paste into a Terraria sign, chat command, or server broadcast.</div>
           <div style="display:flex;gap:8px">
-            <button class="btn" id="download-btn">⬇️ Save .txt</button>
-            <button class="btn" id="select-all">Select</button>
+            <button class="btn" id="download-btn" aria-label="Download output">⬇️ Save .txt</button>
+            <button class="btn" id="select-all" aria-label="Select all output">Select</button>
           </div>
         </div>
       </aside>
     </main>
 
-    <footer class="muted">Deploy: create a GitHub repo named <code>yourname.github.io</code> and push this file as <code>index.html</code>; GitHub Pages will serve it automatically.</footer>
+    <footer class="muted footer-note">Deploy: push to GitHub Pages (yourname.github.io) or serve from any static host.</footer>
   </div>
 
-<script src="scripts.js"></script>
+  <script src="scripts.js"></script>
 </body>
 </html>
