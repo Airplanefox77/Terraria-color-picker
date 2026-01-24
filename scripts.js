@@ -1,19 +1,27 @@
-/* === scripts.js ===
-   Modern, modular, accessible app script
-   Save as `scripts.js`
-*/
+/* ==========================================================================
+   scripts.js — Polished interaction layer
+   - One-time welcome overlay per page load (no persistent storage)
+   - Gradient editor: add/drag/remove stops, color popover edits
+   - Accessibility: keyboard + visible focus states
+   - Persistence for gradient & text via localStorage
+   - Defensive DOM guards and modular structure
+   ========================================================================== */
+
 (() => {
   'use strict';
 
-  const LS_KEY = 'vg.terraria.gradient.v2';
+  // LocalStorage key (for gradient state only — welcome is shown per page load)
+  const LS_KEY = 'vg.terraria.gradient.v3';
 
-  /* ---------- tiny utils ---------- */
-  const $ = (sel, root = document) => root.querySelector(sel);
-  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  /* -------------------------
+     Tiny helpers
+     ------------------------- */
+  const $ = (sel, root = document) => (root || document).querySelector(sel);
+  const $$ = (sel, root = document) => Array.from((root || document).querySelectorAll(sel));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const debounce = (fn, t = 150) => {
-    let id;
-    return (...args) => { clearTimeout(id); id = setTimeout(() => fn(...args), t); };
+  const debounce = (fn, wait = 180) => {
+    let t;
+    return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), wait); };
   };
 
   function ensureHex(h) {
@@ -21,9 +29,10 @@
     h = String(h).trim();
     if (!h.startsWith('#')) h = '#' + h;
     const body = h.slice(1);
-    if (body.length === 3) h = '#' + body.split('').map(x => x + x).join('');
+    if (body.length === 3) h = '#' + body.split('').map(ch => ch + ch).join('');
     return h.toUpperCase();
   }
+
   function hexToRgb(hex) {
     hex = ensureHex(hex).replace('#', '');
     const r = parseInt(hex.slice(0, 2), 16);
@@ -31,9 +40,11 @@
     const b = parseInt(hex.slice(4, 6), 16);
     return { r, g, b };
   }
+
   function rgbToHex({ r, g, b }) {
     return [r, g, b].map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('').toUpperCase();
   }
+
   function lerp(a, b, t) { return a + (b - a) * t; }
   function interpColor(hexA, hexB, t) {
     const A = hexToRgb(hexA), B = hexToRgb(hexB);
@@ -43,49 +54,60 @@
 
   function cryptoId() { return Math.random().toString(36).slice(2, 9); }
 
-  /* ---------- main app ---------- */
+  /* -------------------------
+     App
+     ------------------------- */
   class GradientApp {
-    constructor(root = document) {
-      this.root = root;
-      // DOM refs
-      this.barEl = $('#bar', root);
-      this.stopDotsEl = $('#stop-dots', root);
-      this.stopsListEl = $('#stops-list', root);
-      this.addStopBtn = $('#add-stop-btn', root);
-      this.rainbowBtn = $('#rainbow-btn', root);
-      this.resetBtn = $('#reset-btn', root);
-      this.textInput = $('#text-input', root);
-      this.outputEl = $('#output', root);
-      this.previewEl = $('#preview', root);
-      this.copyBtn = $('#copy-btn', root);
-      this.copyHtmlBtn = $('#preview-copy', root);
-      this.downloadBtn = $('#download-btn', root);
-      this.selectAllBtn = $('#select-all', root);
-      this.hexCountEl = $('#hex-count', root);
-      this.modeEl = $('#mode', root);
-      this.includeSpacesEl = $('#include-spaces', root);
+    constructor(rootEl) {
+      this.root = rootEl;
+      // DOM refs (defensive)
+      this.barEl = $('#bar', this.root);
+      this.barGradientEl = $('#bar-gradient', this.root) || null;
+      this.stopDotsEl = $('#stop-dots', this.root);
+      this.stopsListEl = $('#stops-list', this.root);
+      this.addStopBtn = $('#add-stop-btn', this.root);
+      this.rainbowBtn = $('#rainbow-btn', this.root);
+      this.resetBtn = $('#reset-btn', this.root);
+      this.textInput = $('#text-input', this.root);
+      this.outputEl = $('#output', this.root);
+      this.previewEl = $('#preview', this.root);
+      this.copyBtn = $('#copy-btn', this.root);
+      this.copyHtmlBtn = $('#preview-copy', this.root);
+      this.downloadBtn = $('#download-btn', this.root);
+      this.selectAllBtn = $('#select-all', this.root);
+      this.hexCountEl = $('#hex-count', this.root);
+      this.modeEl = $('#mode', this.root);
+      this.includeSpacesEl = $('#include-spaces', this.root);
 
-      // welcome
-      this.welcomeToggle = $('#welcome-toggle', root);
-      this.welcomePanel = $('#welcome-panel', root);
-      this.welcomeClose = $('#welcome-close', root);
-      this.whatsNewToggle = $('#whats-new-toggle', root);
-      this.whatsNew = $('#whats-new', root);
-      this.dontShowBtn = $('#dont-show', root);
+      // welcome overlay elements
+      this.welcomeOverlay = $('#welcome-overlay');
+      this.welcomeCard = $('#welcome-card');
+      this.welcomeBackdrop = $('#welcome-backdrop');
+      this.welcomeMin = $('#welcome-min');
+      this.welcomeExpanded = $('#welcome-expanded');
+      this.welcomeToggle = $('#welcome-toggle');
+      this.welcomeCloseBtn = $('#welcome-close');
+      this.welcomeDoneBtn = $('#welcome-done');
 
       // state
       this.stops = [];
       this.openPopover = null;
       this.draggingId = null;
 
-      // bind methods
-      this.updateAll = this.updateAll.bind(this);
+      // performance helpers
       this.debouncedSave = debounce(this.saveState.bind(this), 220);
 
-      this.init();
+      // init
+      this._bindEventsEarly();
+      this.loadState();
+      if (this.stops.length === 0) this.resetTwo();
+      this.updateAll();
+      this._finishInit();
     }
 
-    /* ---------- storage ---------- */
+    /* -------------------------
+       Persistence (gradient + settings)
+       ------------------------- */
     saveState() {
       try {
         const payload = {
@@ -112,16 +134,18 @@
       } catch (e) { /* ignore malformed */ }
     }
 
-    /* ---------- gradient math ---------- */
+    /* -------------------------
+       Gradient math & CSS
+       ------------------------- */
     gradientCss() {
-      if (this.stops.length === 0) return 'linear-gradient(90deg,#000,#000)';
+      if (!this.stops || this.stops.length === 0) return 'linear-gradient(90deg,#000,#000)';
       this.stops.sort((a, b) => a.pos - b.pos);
       const parts = this.stops.map(s => `${ensureHex(s.color)} ${Math.round(s.pos * 100)}%`);
       return `linear-gradient(90deg, ${parts.join(', ')})`;
     }
 
     sampleAt(t) {
-      if (this.stops.length === 0) return '000000';
+      if (!this.stops || this.stops.length === 0) return '000000';
       if (this.stops.length === 1) return ensureHex(this.stops[0].color).slice(1).toUpperCase();
       this.stops.sort((a, b) => a.pos - b.pos);
       if (t <= this.stops[0].pos) return ensureHex(this.stops[0].color).slice(1).toUpperCase();
@@ -136,14 +160,22 @@
       return ensureHex(this.stops[this.stops.length - 1].color).slice(1).toUpperCase();
     }
 
-    /* ---------- UI render ---------- */
+    /* -------------------------
+       UI render
+       ------------------------- */
     renderUI() {
-      if (this.barEl) this.barEl.style.background = this.gradientCss();
+      // bar background
+      if (this.barGradientEl) {
+        this.barGradientEl.style.background = this.gradientCss();
+      } else if (this.barEl) {
+        this.barEl.style.background = this.gradientCss();
+      }
 
       // dots
       if (!this.stopDotsEl) this.stopDotsEl = $('#stop-dots', this.root);
-      if (!this.stopsListEl) this.stopsListEl = $('#stops-list', this.root);
+      if (!this.stopDotsEl || !this.stopsListEl) return;
 
+      // remove existing nodes for a simple re-render
       this.stopDotsEl.innerHTML = '';
       this.stops.forEach(s => {
         const dot = document.createElement('button');
@@ -151,14 +183,14 @@
         dot.dataset.id = s.id;
         dot.style.left = (s.pos * 100) + '%';
         dot.style.background = ensureHex(s.color);
-        dot.setAttribute('title', `Color ${ensureHex(s.color)} • ${Math.round(s.pos * 100)}%`);
+        dot.setAttribute('title', `${ensureHex(s.color)} — ${Math.round(s.pos * 100)}%`);
         dot.setAttribute('aria-label', `Color stop ${ensureHex(s.color)} at ${Math.round(s.pos * 100)} percent`);
         dot.setAttribute('tabindex', '0');
-        dot.addEventListener('keydown', (e) => this.onDotKey(e));
+        dot.addEventListener('keydown', e => this.onDotKey(e));
         this.stopDotsEl.appendChild(dot);
       });
 
-      // list rows
+      // stops list
       this.stopsListEl.innerHTML = '';
       if (this.stops.length === 0) {
         const empty = document.createElement('div');
@@ -170,21 +202,27 @@
           const row = document.createElement('div');
           row.className = 'stop-row';
 
-          const swatch = document.createElement('button');
-          swatch.className = 'color-swatch';
-          swatch.title = 'Click to edit color';
-          swatch.style.background = ensureHex(s.color);
-          swatch.addEventListener('click', (ev) => { ev.stopPropagation(); this.openColorPopover(s, swatch); });
+          // swatch
+          const sw = document.createElement('button');
+          sw.className = 'color-swatch';
+          sw.style.background = ensureHex(s.color);
+          sw.title = 'Click to edit color';
+          sw.addEventListener('click', ev => { ev.stopPropagation(); this.openColorPopover(s, sw); });
 
+          // slider
           const slider = document.createElement('input');
           slider.type = 'range'; slider.min = 0; slider.max = 100; slider.value = Math.round(s.pos * 100);
-          slider.addEventListener('input', () => { s.pos = parseInt(slider.value) / 100; tiny.textContent = `${slider.value}%`; this.updateAll(); });
+          slider.addEventListener('input', () => {
+            s.pos = parseInt(slider.value) / 100;
+            tiny.textContent = `${slider.value}%`;
+            this.updateAll();
+          });
 
           const tiny = document.createElement('div');
           tiny.className = 'tiny muted';
-          tiny.style.minWidth = '48px';
           tiny.textContent = `${Math.round(s.pos * 100)}%`;
 
+          // actions
           const actions = document.createElement('div');
           actions.style.display = 'flex'; actions.style.gap = '8px';
 
@@ -197,14 +235,13 @@
           const rm = document.createElement('button'); rm.className = 'btn ghost'; rm.textContent = 'Remove';
           rm.addEventListener('click', () => {
             if (this.openPopover && this.openPopover.stopId === s.id) this.closePopover();
-            this.stops = this.stops.filter(x => x.id !== s.id); this.updateAll();
+            this.stops = this.stops.filter(x => x.id !== s.id);
+            this.updateAll();
           });
 
-          actions.appendChild(leftBtn);
-          actions.appendChild(rightBtn);
-          actions.appendChild(rm);
+          actions.appendChild(leftBtn); actions.appendChild(rightBtn); actions.appendChild(rm);
 
-          row.appendChild(swatch);
+          row.appendChild(sw);
           row.appendChild(slider);
           row.appendChild(tiny);
           row.appendChild(actions);
@@ -212,26 +249,28 @@
         });
       }
 
-      // wire up drag handlers after creating dots
+      // attach dot dragging handlers
       this.attachDotDrag();
     }
 
-    /* ---------- terraria string build ---------- */
+    /* -------------------------
+       Build Terraria output & preview
+       ------------------------- */
     buildTerrariaString(text) {
       if (!text) return '';
       const chars = Array.from(text);
       const includeSpaces = this.includeSpacesEl ? this.includeSpacesEl.checked : true;
-      const visible = includeSpaces ? chars.length : chars.filter(c => c !== ' ').length;
+      const visibleChars = includeSpaces ? chars.length : chars.filter(c => c !== ' ').length;
 
       let indices = [];
-      if (visible <= 1) {
+      if (visibleChars <= 1) {
         indices = chars.map(() => 0);
       } else {
         let count = 0;
         for (let i = 0; i < chars.length; i++) {
           if (chars[i] === ' ' && !includeSpaces) indices.push(null);
           else {
-            const t = count / (visible - 1);
+            const t = count / (visibleChars - 1);
             indices.push(t);
             count++;
           }
@@ -251,28 +290,32 @@
       return out;
     }
 
-    /* ---------- updates ---------- */
+    /* -------------------------
+       Update pipeline
+       ------------------------- */
     updateAll() {
-      // render UI pieces
       this.renderUI();
 
       const text = this.textInput ? (this.textInput.value || '') : '';
       const terrStr = this.buildTerrariaString(text);
-
       if (this.outputEl) this.outputEl.value = terrStr;
+
       if (this.previewEl) {
-        // convert to HTML spans for preview
         this.previewEl.innerHTML = terrStr.replace(/\[c\/([A-Fa-f0-9]{6}):([\s\S])\]/g, (m, hex, ch) => {
           const safe = ch === ' ' ? '&nbsp;' : (ch === '<' ? '&lt;' : (ch === '>' ? '&gt;' : (ch === '&' ? '&amp;' : ch)));
           return `<span style="color:#${hex};">${safe}</span>`;
         });
       }
+
       if (this.hexCountEl) this.hexCountEl.textContent = `${Array.from(text).length} chars • ${this.stops.length} stops`;
 
+      // persist (debounced)
       this.debouncedSave();
     }
 
-    /* ---------- add / presets ---------- */
+    /* -------------------------
+       Presets & convenience
+       ------------------------- */
     addStop(pos = 0.5, color = '#FFFFFF') {
       this.stops.push({ id: cryptoId(), color: ensureHex(color), pos: clamp(pos, 0, 1) });
       this.updateAll();
@@ -280,7 +323,7 @@
 
     rainbowPreset() {
       const pieces = [
-        ['#FF0000', 0.00],
+        ['#FF0000', 0.0],
         ['#FF7F00', 0.15],
         ['#FFFF00', 0.33],
         ['#00FF00', 0.5],
@@ -300,24 +343,27 @@
       this.updateAll();
     }
 
-    /* ---------- clipboard / download ---------- */
-    async copyText(t, flashBtn) {
+    /* -------------------------
+       Clipboard, download, helpers
+       ------------------------- */
+    async copyText(t, btn) {
       try {
         await navigator.clipboard.writeText(t);
-        this.flashButton(flashBtn || this.copyBtn, 'Copied!');
+        this.flashButton(btn || this.copyBtn, 'Copied!');
       } catch (e) {
-        // fallback
         const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
         document.execCommand('copy'); ta.remove();
-        this.flashButton(flashBtn || this.copyBtn, 'Copied!');
+        this.flashButton(btn || this.copyBtn, 'Copied!');
       }
     }
+
     flashButton(el, text) {
       if (!el) return;
       const original = el.textContent;
       el.textContent = text;
       setTimeout(() => el.textContent = original, 1100);
     }
+
     copyPreviewHtml() {
       const text = this.textInput ? (this.textInput.value || '') : '';
       const terrStr = this.buildTerrariaString(text);
@@ -327,6 +373,7 @@
       });
       this.copyText(html, this.copyHtmlBtn);
     }
+
     downloadTxt() {
       if (!this.outputEl) return;
       const blob = new Blob([this.outputEl.value], { type: 'text/plain;charset=utf-8' });
@@ -334,12 +381,15 @@
       const a = document.createElement('a'); a.href = url; a.download = 'terraria-gradient.txt';
       document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
     }
+
     selectAllOutput() {
       if (!this.outputEl) return;
       this.outputEl.focus(); this.outputEl.select();
     }
 
-    /* ---------- popover ---------- */
+    /* -------------------------
+       Popover color editor
+       ------------------------- */
     closePopover() {
       if (!this.openPopover) return;
       if (this.openPopover.cleanup) this.openPopover.cleanup();
@@ -348,7 +398,8 @@
     }
 
     openColorPopover(stopObj, anchorEl) {
-      if (this.openPopover && this.openPopover.stopId === stopObj.id) return;
+      if (!stopObj || !anchorEl) return;
+      if (this.openPopover && this.openPopover.stopId === stopObj.id) return; // already open for same stop
       this.closePopover();
 
       const pop = document.createElement('div');
@@ -370,13 +421,12 @@
       `;
       document.body.appendChild(pop);
 
-      // position near anchor
+      // position
       const rect = anchorEl.getBoundingClientRect();
-      const px = clamp(rect.left + rect.width / 2 - 160, 8, window.innerWidth - 328);
-      const py = clamp(rect.bottom + 8, 8, window.innerHeight - 120);
+      const px = clamp(rect.left + rect.width / 2 - 170, 8, window.innerWidth - 348);
+      const py = clamp(rect.bottom + 8, 8, window.innerHeight - 140);
       pop.style.left = `${px}px`; pop.style.top = `${py}px`;
 
-      // refs
       const native = pop.querySelector('#pop-color-native');
       const rRange = pop.querySelector('#pop-r');
       const gRange = pop.querySelector('#pop-g');
@@ -386,8 +436,7 @@
       const resetBtn = pop.querySelector('#pop-reset');
       const closeBtn = pop.querySelector('#pop-close');
 
-      // sync functions
-      const setFromHex = (hex) => {
+      function setFromHex(hex) {
         const fixed = ensureHex(hex);
         stopObj.color = fixed;
         const rgb = hexToRgb(fixed);
@@ -395,72 +444,85 @@
         hexIn.value = fixed.toUpperCase();
         native.value = fixed;
         this.updateAll();
-      };
-      const setFromRgb = (r, g, b) => {
+      }
+      // bind with correct this
+      const boundSetFromHex = setFromHex.bind(this);
+      function setFromRgb(r, g, b) {
         const h = '#' + rgbToHex({ r: parseInt(r), g: parseInt(g), b: parseInt(b) });
-        setFromHex(h);
-      };
+        boundSetFromHex(h);
+      }
 
-      // initialize
-      const current = hexToRgb(stopObj.color);
-      rRange.value = current.r; gRange.value = current.g; bRange.value = current.b;
+      // init values
+      const cur = hexToRgb(stopObj.color);
+      rRange.value = cur.r; gRange.value = cur.g; bRange.value = cur.b;
       hexIn.value = ensureHex(stopObj.color).toUpperCase();
       native.value = ensureHex(stopObj.color);
 
-      // events
-      native.addEventListener('input', (e) => setFromHex(e.target.value));
-      rRange.addEventListener('input', () => setFromRgb(rRange.value, gRange.value, bRange.value));
-      gRange.addEventListener('input', () => setFromRgb(rRange.value, gRange.value, bRange.value));
-      bRange.addEventListener('input', () => setFromRgb(rRange.value, gRange.value, bRange.value));
-      hexIn.addEventListener('change', (e) => {
+      // listeners
+      const onNative = (e) => boundSetFromHex(e.target.value);
+      const onR = () => setFromRgb(rRange.value, gRange.value, bRange.value);
+      const onG = () => setFromRgb(rRange.value, gRange.value, bRange.value);
+      const onB = () => setFromRgb(rRange.value, gRange.value, bRange.value);
+      const onHexChange = (e) => {
         let v = e.target.value.trim();
         if (!v.startsWith('#')) v = '#' + v;
-        if (/^#([A-Fa-f0-9]{6})$/.test(v)) setFromHex(v);
+        if (/^#([A-Fa-f0-9]{6})$/.test(v)) boundSetFromHex(v);
         else e.target.value = ensureHex(stopObj.color).toUpperCase();
-      });
-      randBtn.addEventListener('click', () => setFromHex('#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0')));
-      resetBtn.addEventListener('click', () => setFromHex('#FFFFFF'));
+      };
+
+      native.addEventListener('input', onNative);
+      rRange.addEventListener('input', onR);
+      gRange.addEventListener('input', onG);
+      bRange.addEventListener('input', onB);
+      hexIn.addEventListener('change', onHexChange);
+
+      randBtn.addEventListener('click', () => boundSetFromHex('#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0')));
+      resetBtn.addEventListener('click', () => boundSetFromHex('#FFFFFF'));
       closeBtn.addEventListener('click', (ev) => { ev.stopPropagation(); this.closePopover(); });
 
-      const onDocPointerDown = (ev) => {
+      const onDocPointer = (ev) => {
         if (!pop.contains(ev.target) && ev.target !== anchorEl) this.closePopover();
       };
-      document.addEventListener('pointerdown', onDocPointerDown);
+      document.addEventListener('pointerdown', onDocPointer);
 
       this.openPopover = {
         stopId: stopObj.id,
         el: pop,
-        cleanup: () => document.removeEventListener('pointerdown', onDocPointerDown)
+        cleanup: () => document.removeEventListener('pointerdown', onDocPointer)
       };
     }
 
-    /* ---------- dot drag ---------- */
+    /* -------------------------
+       Dot dragging (pointer/mouse/touch)
+       ------------------------- */
     attachDotDrag() {
-      // detach and reattach fresh container listener to avoid duplicate handlers
-      if (!this.stopDotsEl) this.stopDotsEl = $('#stop-dots', this.root);
       if (!this.stopDotsEl) return;
-
-      this.stopDotsEl.querySelectorAll('.stop-dot').forEach(dot => {
-        // remove any previous pointer handlers
+      // fresh query of dots
+      const dots = $$('.stop-dot', this.stopDotsEl);
+      dots.forEach(dot => {
+        // clear existing handlers to prevent duplicates
         dot.onpointerdown = null;
         dot.addEventListener('pointerdown', (ev) => {
+          ev.preventDefault();
           const id = ev.currentTarget.dataset.id;
           this.draggingId = id;
-          ev.preventDefault();
 
           const onMove = (e) => {
             if (!this.draggingId) return;
+            if (!this.barEl) return;
             const rect = this.barEl.getBoundingClientRect();
             const x = clamp(e.clientX - rect.left, 0, rect.width);
             const pct = clamp(x / rect.width, 0, 1);
             const s = this.stops.find(st => st.id === this.draggingId);
             if (s) { s.pos = pct; this.updateAll(); }
           };
+
           const onUp = () => {
             this.draggingId = null;
             document.removeEventListener('pointermove', onMove);
             document.removeEventListener('pointerup', onUp);
           };
+
           document.addEventListener('pointermove', onMove);
           document.addEventListener('pointerup', onUp);
         });
@@ -494,32 +556,116 @@
       }
     }
 
-    /* ---------- welcome logic ---------- */
-    toggleWelcome(force) {
-      if (!this.welcomePanel || !this.welcomeToggle) return;
-      const isOpen = this.welcomePanel.getAttribute('aria-hidden') === 'false';
-      const next = (typeof force === 'boolean') ? force : !isOpen;
-      this.welcomePanel.setAttribute('aria-hidden', String(!next));
-      this.welcomeToggle.setAttribute('aria-expanded', String(next));
-      if (this.whatsNew) this.whatsNew.setAttribute('aria-hidden', String(!next));
+    /* -------------------------
+       Welcome overlay flow (per page load)
+       - small card (click) -> expanded (shows what's new) -> dismiss
+       - when overlay visible: background should be inert (aria-hidden on app)
+       ------------------------- */
+    showWelcome() {
+      if (!this.welcomeOverlay || !this.welcomeCard) return;
+      // ensure visible
+      this.welcomeOverlay.classList.remove('hidden');
+      this.welcomeOverlay.setAttribute('aria-hidden', 'false');
+      if (this.root) this.root.setAttribute('aria-hidden', 'true'); // mark main as inert to assistive tech
+      // start in collapsed state
+      this.welcomeCard.classList.remove('expanded');
+      if (this.welcomeMin) this.welcomeMin.setAttribute('aria-hidden', 'false');
+      if (this.welcomeExpanded) this.welcomeExpanded.setAttribute('aria-hidden', 'true');
+
+      // collapse -> expand on click of card
+      const onCardClick = (ev) => {
+        if (this.welcomeCard.classList.contains('expanded')) return;
+        ev.stopPropagation();
+        this.welcomeCard.classList.add('expanded');
+        if (this.welcomeMin) this.welcomeMin.setAttribute('aria-hidden', 'true');
+        if (this.welcomeExpanded) this.welcomeExpanded.setAttribute('aria-hidden', 'false');
+        // award focus to close button
+        setTimeout(() => {
+          this.welcomeCloseBtn?.focus();
+        }, 160);
+      };
+      // allow clicking the small min card to expand
+      this.welcomeCard.addEventListener('click', onCardClick, { once: true });
+
+      // close handlers: backdrop click, close button, done
+      const closeFlow = () => {
+        if (!this.welcomeOverlay) return;
+        this.welcomeOverlay.classList.add('hidden');
+        this.welcomeOverlay.setAttribute('aria-hidden', 'true');
+        if (this.root) this.root.setAttribute('aria-hidden', 'false');
+        // remove event listeners attached below
+        this.welcomeBackdrop?.removeEventListener('click', onBackdropClick);
+        this.welcomeCloseBtn?.removeEventListener('click', onCloseClick);
+        this.welcomeDoneBtn?.removeEventListener('click', onDoneClick);
+      };
+
+      const onBackdropClick = () => {
+        // if it's in expanded state we dismiss; if not expanded, expand first
+        if (this.welcomeCard.classList.contains('expanded')) closeFlow();
+        else {
+          this.welcomeCard.dispatchEvent(new MouseEvent('click'));
+          // then close on next backdrop click
+        }
+      };
+      const onCloseClick = (ev) => { ev.stopPropagation(); closeFlow(); };
+      const onDoneClick = (ev) => { ev.stopPropagation(); closeFlow(); };
+
+      this.welcomeBackdrop?.addEventListener('click', onBackdropClick);
+      this.welcomeCloseBtn?.addEventListener('click', onCloseClick);
+      this.welcomeDoneBtn?.addEventListener('click', onDoneClick);
+
+      // also wire the top-right "Welcome" toggle to focus the card (open collapsed)
+      this.welcomeToggle?.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (this.welcomeOverlay.classList.contains('hidden')) {
+          this.showWelcome(); // show again if hidden
+        } else {
+          this.welcomeCard?.focus();
+        }
+      });
     }
 
-    /* ---------- events wiring ---------- */
-    wireEvents() {
+    /* -------------------------
+       Early event binding (non-dependent elements)
+       ------------------------- */
+    _bindEventsEarly() {
+      // nothing heavy here; just keep placeholder if needed
+      // attach copy via keyboard in the text input (Ctrl/Cmd+C)
+      document.addEventListener('keydown', (e) => {
+        // if user presses escape and welcome overlay visible, dismiss overlay
+        if (e.key === 'Escape') {
+          if (this.welcomeOverlay && this.welcomeOverlay.getAttribute('aria-hidden') === 'false') {
+            // close quickly
+            this.welcomeOverlay.classList.add('hidden');
+            this.welcomeOverlay.setAttribute('aria-hidden', 'true');
+            if (this.root) this.root.setAttribute('aria-hidden', 'false');
+          } else {
+            // if popover open, close it
+            this.closePopover();
+          }
+        }
+      });
+    }
+
+    /* -------------------------
+       Wire all UI events (main)
+       ------------------------- */
+    _finishInit() {
       // controls
       this.addStopBtn?.addEventListener('click', () => this.addStop(0.5, '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0')));
       this.rainbowBtn?.addEventListener('click', () => this.rainbowPreset());
       this.resetBtn?.addEventListener('click', () => this.resetTwo());
       this.textInput?.addEventListener('input', () => this.updateAll());
       this.modeEl?.addEventListener('change', () => this.updateAll());
+      this.includeSpacesEl?.addEventListener('change', () => this.updateAll());
 
-      // clipboard / download
+      // copy/download/select
       this.copyBtn?.addEventListener('click', () => this.copyText(this.outputEl.value));
       this.copyHtmlBtn?.addEventListener('click', () => this.copyPreviewHtml());
       this.downloadBtn?.addEventListener('click', () => this.downloadTxt());
       this.selectAllBtn?.addEventListener('click', () => this.selectAllOutput());
 
-      // bar click to add stop
+      // bar click -> add stop
       this.barEl?.addEventListener('click', (ev) => {
         const rect = this.barEl.getBoundingClientRect();
         const x = clamp(ev.clientX - rect.left, 0, rect.width);
@@ -527,73 +673,46 @@
         this.addStop(pos, '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0'));
       });
 
-      // welcome handlers
-      this.welcomeToggle?.addEventListener('click', () => this.toggleWelcome());
-      this.welcomeClose?.addEventListener('click', (e) => { e.stopPropagation(); this.toggleWelcome(false); });
-      this.whatsNewToggle?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const now = this.whatsNew.getAttribute('aria-hidden') === 'false';
-        this.whatsNew.setAttribute('aria-hidden', String(now));
-        // if closed, hide the entire welcome card on click (as requested)
-        if (now) this.toggleWelcome(false);
-      });
-      this.dontShowBtn?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.toggleWelcome(false);
-        // dismiss for session by setting a flag
-        sessionStorage.setItem(LS_KEY + '.dismissed', '1');
-      });
-
-      // keyboard shortcut: copy with Ctrl/Cmd+C when focus is in text input
-      this.textInput?.addEventListener('keydown', (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
-          this.copyText(this.outputEl.value);
-        }
-      });
-
-      // window resize should reposition popover if open
-      window.addEventListener('resize', () => {
-        if (this.openPopover) this.closePopover();
-      });
-
-      // accessibility: space on bar toggles nothing but keep focus visible
+      // keyboard from bar (Enter/Space adds in center)
       this.barEl?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          // add stop in center if user presses Enter/Space
-          const rect = this.barEl.getBoundingClientRect();
-          const pos = 0.5;
-          this.addStop(pos, '#FFFFFF');
+          this.addStop(0.5, '#FFFFFF');
         }
       });
-    }
 
-    /* ---------- initialization ---------- */
-    init() {
-      this.loadState();
-      if (this.stops.length === 0) this.resetTwo();
-      this.wireEvents();
+      // welcome flow: show immediately on load
+      if (this.welcomeOverlay && this.welcomeCard) {
+        // initially visible (per page load)
+        this.showWelcome();
+      }
 
-      // if welcome dismissed this session, keep hidden
-      const dismissed = sessionStorage.getItem(LS_KEY + '.dismissed');
-      if (!dismissed) this.toggleWelcome(false); else this.welcomePanel?.setAttribute('aria-hidden', 'true');
+      // window resize repositions the popover if open (simple close)
+      window.addEventListener('resize', () => { if (this.openPopover) this.closePopover(); });
 
+      // initial render
       this.updateAll();
 
-      // expose small helpers for debugging
+      // expose minimal helpers for debugging in console
       window.__VG_APP__ = {
         addStop: (p, c) => this.addStop(p, c),
         resetTwo: () => this.resetTwo(),
         rainbowPreset: () => this.rainbowPreset(),
-        getState: () => ({ stops: this.stops, text: this.textInput?.value })
+        getState: () => ({ stops: this.stops, text: this.textInput?.value || '' })
       };
     }
   }
 
-  // start
+  // initialize on DOM ready
+  function boot() {
+    const root = document.getElementById('app') || document.body;
+    new GradientApp(root);
+  }
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => new GradientApp(document.getElementById('app')));
+    document.addEventListener('DOMContentLoaded', boot);
   } else {
-    new GradientApp(document.getElementById('app'));
+    boot();
   }
 })();
+
