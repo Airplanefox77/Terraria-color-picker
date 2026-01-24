@@ -1,60 +1,85 @@
+<!-- === index.html ===
+     Terreria Gradient Maker — modern glassmorphic rewrite
+     Copy this file as `index.html`
+-->
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Terraria Gradient Maker — Vortex's Toy</title>
-  <link rel="icon" type="image/x-icon" href="icon.png">
+
+  <!-- Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+  <!-- Styles -->
   <link rel="stylesheet" href="styles.css">
+
+  <meta name="color-scheme" content="dark light">
 </head>
-<body class="theme-dark">
-  <div class="page">
+<body class="theme-split">
+  <div class="page" id="app" aria-live="polite">
     <header class="header card" role="banner">
       <div class="brand">
         <div class="logo" aria-hidden="true">VG</div>
         <div class="title-block">
-          <h1 class="app-title">Terraria Gradient Maker</h1>
-          <p class="lead">Create multi-stop gradients and export <code>[c/HEX:char]</code> strings for Terraria — copy & paste ready.</p>
+          <h1 class="app-title">Terraria Gradient Maker <span class="kawaii">✦</span></h1>
+          <p class="lead muted">Export color-coded <code>[c/HEX:char]</code> strings for Terraria — copy & paste ready.</p>
         </div>
       </div>
-      <div class="header-actions">
+
+      <nav class="header-actions" aria-label="Top actions">
+        <label class="switch" title="Include spaces when coloring">
+          <input id="include-spaces" type="checkbox" checked>
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="switch-label muted">Color spaces</span>
+        </label>
+
         <button id="welcome-toggle" class="btn ghost" aria-expanded="false" aria-controls="welcome-panel">Welcome</button>
-      </div>
+      </nav>
     </header>
 
-    <div id="welcome-panel" class="welcome-panel card" aria-hidden="true">
+    <!-- Welcome panel (click to toggle what's-new). clicking card toggles show/hide -->
+    <div id="welcome-panel" class="welcome-panel card" role="region" aria-hidden="true">
       <button id="welcome-close" class="welcome-close" aria-label="Close welcome">✕</button>
-      <div class="welcome-inner">
-        <h2>Welcome</h2>
-        <p class="muted">Hello — this app creates Terraria color-coded text from gradients. Click the card to toggle a short "What's new" message.</p>
+      <div class="welcome-inner" tabindex="0">
+        <div class="welcome-left">
+          <h2>Hewwo — welcome :3</h2>
+          <p class="muted">A refined black & white glassmorphic theme, improved accessibility, and smoother interactions.</p>
+          <div class="welcome-actions">
+            <button id="whats-new-toggle" class="btn">What's new</button>
+            <button id="dont-show" class="btn ghost">Dismiss for session</button>
+          </div>
+        </div>
+
         <div id="whats-new" class="whats-new" aria-hidden="true">
           <h3>What's new</h3>
           <ul>
-            <li>Fresh black & white glassmorphic theme</li>
-            <li>Persistent gradients (saved locally)</li>
-            <li>Keyboard & accessibility improvements</li>
-            <li>Smoother dragging & popover color editing</li>
+            <li>Black & white floaty-void, Japanese-inspired glassmorphism</li>
+            <li>Persistent gradients (localStorage)</li>
+            <li>Keyboard-first interaction & accessible focus rings</li>
+            <li>Smoother dragging, clean color popover, copy/download</li>
           </ul>
         </div>
       </div>
     </div>
 
-    <main class="main">
+    <main class="main" role="main">
       <section class="controls card" aria-label="Gradient controls">
         <div class="controls-top">
           <div>
             <strong>Gradient Bar</strong>
-            <div class="muted small">Add stops, drag dots, preview live</div>
+            <div class="muted small">Click bar to add stops, drag dots, edit color</div>
           </div>
-          <div class="control-buttons">
+
+          <div class="control-buttons" role="toolbar" aria-label="Controls">
             <button id="add-stop-btn" class="btn">➕ Add</button>
             <button id="rainbow-btn" class="btn">🌈 Rainbow</button>
             <button id="reset-btn" class="btn ghost">♻️ Reset</button>
           </div>
         </div>
 
-        <div id="bar" class="bar" role="presentation" aria-hidden="false" tabindex="0">
+        <div id="bar" class="bar" role="slider" aria-label="Gradient preview" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <div class="stops" id="stop-dots" aria-hidden="true"></div>
         </div>
 
@@ -66,7 +91,7 @@
             <input type="text" id="text-input" class="text-input" aria-label="Text to color" value="AHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH" />
           </div>
 
-          <div style="min-width:140px">
+          <div style="min-width:160px">
             <label class="muted" for="mode">Mode</label>
             <select id="mode" class="select" aria-label="Gradient mode">
               <option value="linear">Left → Right (linear)</option>
@@ -87,7 +112,7 @@
 
       <aside class="preview card" aria-label="Preview and output">
         <div class="preview-wrap">
-          <div>
+          <div class="preview-head">
             <strong>Preview</strong>
             <div class="muted small">How the text will look in-game</div>
           </div>
@@ -98,10 +123,11 @@
 
           <div class="output-wrap">
             <label class="muted">Terraria string (copy this)</label>
-            <textarea id="output" readonly aria-label="Terraria output"></textarea>
+            <textarea id="output" readonly aria-label="Terraria output" spellcheck="false"></textarea>
+
             <div class="output-actions">
               <div class="muted small-note">Tip: paste into a Terraria sign, chat command, or server broadcast.</div>
-              <div>
+              <div class="output-buttons">
                 <button id="download-btn" class="btn">⬇️ Save .txt</button>
                 <button id="select-all" class="btn ghost">Select</button>
               </div>
@@ -117,6 +143,7 @@
     </footer>
   </div>
 
+  <!-- Scripts -->
   <script src="scripts.js" defer></script>
 </body>
 </html>
