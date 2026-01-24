@@ -17,7 +17,7 @@
   --right: #070607;
 
   /* interactive accents */
-  --accent-a: #A200FF;   /* purple accent */
+  --accent-a: #00E6FF;   /* purple accent */
   --accent-b: #00E6FF;   /* cyan accent */
   --accent-ink: #070607; /* text on bright buttons */
 
@@ -186,6 +186,7 @@ body::after{
 }
 .title-block{ display:flex; flex-direction:column; }
 .app-title{ font-size:18px; margin:0; color:var(--text); letter-spacing:0.2px; }
+.kawaii{ color:var(--accent-a); margin-left:6px; font-weight:700; }
 .lead{ margin:6px 0 0; color:var(--muted); font-size:13px; }
 
 /* === Welcome overlay — calm, modern, fully animated =========================
